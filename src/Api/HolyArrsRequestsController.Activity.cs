@@ -1,5 +1,8 @@
 using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Entities.Movies;
+using MediaBrowser.Controller.Entities.TV;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -13,7 +16,7 @@ public partial class HolyArrsRequestsController
 
     private static readonly HashSet<string> FinishedPhases = new(StringComparer.Ordinal) { "done", "failed", "removed", "vanished" };
 
-    /// <summary>Downloads and requests. Members see what they asked for through Jellyfin; admins can see everything.</summary>
+    /// <summary>Downloads and requests. Members see what they asked for through Jellyfin (or every request, when the admin allows it); admins can see everything.</summary>
     [HttpGet("Activity")]
     public async Task<ActionResult> Activity([FromQuery] string? scope)
     {
@@ -33,7 +36,9 @@ public partial class HolyArrsRequestsController
         var userName = user?.Username ?? "API key";
 
         var isAdmin = User.IsInRole("Administrator");
-        var everyone = isAdmin && scope != "mine";
+        // Members see everyone's requests (read-only) when the admin turned that on.
+        var canSeeEveryone = isAdmin || Plugin.Instance!.Configuration.ShowEveryoneRequests;
+        var everyone = canSeeEveryone && scope != "mine";
 
         var asksTask = GetJson("/api/v1/asks?limit=500");
         var viewTask = GetJson("/api/v1/downloads/view?limit=150");
@@ -46,21 +51,7 @@ public partial class HolyArrsRequestsController
             return StatusCode(502, new { error = "Could not reach HolyArrs." });
         }
 
-        // Which Jellyfin users asked for what (HolyArrs only sees the API key's owner).
-        var askers = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var e in logTask.Result)
-        {
-            var k = e.Kind + ":" + e.TmdbId;
-            if (!askers.TryGetValue(k, out var list))
-            {
-                askers[k] = list = new List<string>();
-            }
-
-            if (!list.Contains(e.User, StringComparer.OrdinalIgnoreCase))
-            {
-                list.Add(e.User);
-            }
-        }
+        var askers = Askers(logTask.Result);
 
         bool Mine(string key) => askers.TryGetValue(key, out var who) && who.Contains(userName, StringComparer.OrdinalIgnoreCase);
 
@@ -109,6 +100,8 @@ public partial class HolyArrsRequestsController
             }
 
             var state = Str(a["state"]) ?? string.Empty;
+            // Members see only themselves among the askers unless the admin allows everyone.
+            var askedNames = Visible(AskedNames(askers, key, a), user?.Username, canSeeEveryone);
             var jf = FindJellyfinItem(kind, tmdb, user);
             if (titleId is not null && jf is not null)
             {
@@ -137,7 +130,8 @@ public partial class HolyArrsRequestsController
                 quality,
                 askedAt = Str(a["asked_at"]),
                 availableAt = Str(a["available_at"]),
-                askedBy = askers.TryGetValue(key, out var who) ? string.Join(", ", who) : Str(a["asked_by"]?["name"]),
+                askedBy = askedNames.Count > 0 ? string.Join(", ", askedNames) : null,
+                askedByPeople = People(askedNames, user?.Username),
                 jellyfinId = jf,
                 download = dl is null ? null : new { phase = Str(dl["phase"]), label = Str(dl["label"]), progress = Double(dl["progress"]) },
                 // Nothing to take back once it is in the library.
@@ -162,7 +156,8 @@ public partial class HolyArrsRequestsController
             }
 
             var tid = Int(d["title_id"]);
-            if (!everyone && (tid is null || !visibleTitles.Contains(tid.Value)))
+            // Only admins see downloads nobody requested.
+            if (!(isAdmin && everyone) && (tid is null || !visibleTitles.Contains(tid.Value)))
             {
                 continue;
             }
@@ -252,7 +247,49 @@ public partial class HolyArrsRequestsController
         var active = activeRows.Select(Row).ToList();
         var recent = recentRows.Select(Row).ToList();
 
-        return Ok(new { isAdmin, scope = everyone ? "all" : "mine", downloads = active, recent, requests });
+        return Ok(new { isAdmin, canSeeEveryone, scope = everyone ? "all" : "mine", downloads = active, recent, requests });
+    }
+
+    /// <summary>Who asked for this Jellyfin title, and when. Members only see others' names when the admin allows it.</summary>
+    [HttpGet("ItemRequest")]
+    public async Task<ActionResult> ItemRequest([FromQuery] Guid itemId)
+    {
+        var none = new { asked = false };
+        var user = CurrentUser();
+        var item = itemId == Guid.Empty ? null : _libraryManager.GetItemById(itemId);
+        if (!CheckReady().Ok || user is null || item is null || !item.IsVisible(user))
+        {
+            return Ok(none);
+        }
+
+        BaseItem? top = item switch { Movie => item, Series => item, Season s => s.Series, Episode e => e.Series, _ => null };
+        var tmdb = top is null ? null : TmdbOf(top);
+        if (tmdb is null)
+        {
+            return Ok(none);
+        }
+
+        var key = (top is Movie ? "movie" : "show") + ":" + tmdb;
+        var asksTask = GetJson("/api/v1/asks?limit=500");
+        var logTask = ReadLog();
+        await Task.WhenAll(asksTask, logTask).ConfigureAwait(false);
+        var ask = ((asksTask.Result?["asks"] as JsonArray) ?? new JsonArray())
+            .FirstOrDefault(a => a is not null && Str(a["kind"]) + ":" + Str(a["tmdb_id"]) == key);
+        if (ask is null)
+        {
+            return Ok(none);
+        }
+
+        var names = AskedNames(Askers(logTask.Result), key, ask);
+        var mine = names.Contains(user.Username, StringComparer.OrdinalIgnoreCase);
+        var everyone = User.IsInRole("Administrator") || Plugin.Instance!.Configuration.ShowEveryoneRequests;
+        if (!everyone && !mine)
+        {
+            return Ok(none);
+        }
+
+        var people = People(Visible(names, user.Username, everyone), user.Username);
+        return Ok(new { asked = true, mine, people, askedAt = Str(ask["asked_at"]), state = Str(ask["state"]), stateLabel = Str(ask["state_label"]) });
     }
 
     /// <summary>Take a request back. Members: their own, while it waits. Admins: any request (only the ask goes; files stay).</summary>
@@ -352,6 +389,55 @@ public partial class HolyArrsRequestsController
         using var resp = await Http.SendAsync(req).ConfigureAwait(false);
         return ((int)resp.StatusCode, await resp.Content.ReadAsStringAsync().ConfigureAwait(false));
     }
+
+    // Which Jellyfin users asked for what, keyed "kind:tmdb" (HolyArrs only sees the API key's owner).
+    private static Dictionary<string, List<string>> Askers(List<LogEntry> log)
+    {
+        var askers = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var e in log)
+        {
+            var k = e.Kind + ":" + e.TmdbId;
+            if (!askers.TryGetValue(k, out var list))
+            {
+                askers[k] = list = new List<string>();
+            }
+
+            if (!list.Contains(e.User, StringComparer.OrdinalIgnoreCase))
+            {
+                list.Add(e.User);
+            }
+        }
+
+        return askers;
+    }
+
+    // The Jellyfin users who asked (from our log), or else the name HolyArrs has on the ask.
+    private static List<string> AskedNames(Dictionary<string, List<string>> askers, string key, JsonNode ask)
+    {
+        if (askers.TryGetValue(key, out var who) && who.Count > 0)
+        {
+            return who;
+        }
+
+        return Str(ask["asked_by"]?["name"]) is { Length: > 0 } holyArrsName ? new List<string> { holyArrsName } : new List<string>();
+    }
+
+    // The viewer first (shown as "you"); the others only when they may be seen.
+    private static List<string> Visible(List<string> names, string? viewer, bool everyone)
+    {
+        bool IsViewer(string n) => string.Equals(n, viewer, StringComparison.OrdinalIgnoreCase);
+        return names.Where(IsViewer).Take(1).Concat(everyone ? names.Where(n => !IsViewer(n)) : Enumerable.Empty<string>()).ToList();
+    }
+
+    // Names -> { id, name, mine }; id is the Jellyfin user id (for the avatar), empty when the name is no Jellyfin user.
+    private List<object> People(List<string> names, string? viewer) => names
+        .Select(n => (object)new
+        {
+            id = _userManager.GetUserByName(n)?.Id.ToString("N") ?? string.Empty,
+            name = n,
+            mine = string.Equals(n, viewer, StringComparison.OrdinalIgnoreCase)
+        })
+        .ToList();
 
     private static double? Double(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
 
