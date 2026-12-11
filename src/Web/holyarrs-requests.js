@@ -1300,7 +1300,7 @@
         var showDl = dlMode || !(info && info.downloadsTab);
         head.appendChild(el('h2', null, dlMode ? 'Downloads' : 'Requests'));
         var tools = el('div', 'har-act-tools');
-        if (d && d.isAdmin) {
+        if (d && (d.isAdmin || d.canSeeEveryone)) {
             var seg = el('div', 'har-seg');
             [['mine', 'Mine'], ['all', 'Everyone']].forEach(function (o) {
                 var s = el('button', 'har-chip' + (view.scope === o[0] ? ' har-on' : ''), o[1]);
