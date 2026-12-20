@@ -28,7 +28,7 @@ public partial class HolyArrsRequestsController
         if (!map.TryGetValue(kind + ":" + tmdbId, out var id))
         {
             // Maybe added in the last few minutes.
-            _titlesAt = DateTime.MinValue;
+            Cache.TitlesAt = DateTime.MinValue;
             map = await TitlesByTmdb().ConfigureAwait(false);
             if (!map.TryGetValue(kind + ":" + tmdbId, out id))
             {
@@ -162,7 +162,7 @@ public partial class HolyArrsRequestsController
             return BadRequest(new { error = "Bad request." });
         }
 
-        _progressAt = DateTime.MinValue;
+        Cache.ProgressAt = DateTime.MinValue;
         return action switch
         {
             "pause" => await Relay(HttpMethod.Post, $"/api/v1/downloads/{id}/pause", new JsonObject(), "paused download " + id).ConfigureAwait(false),

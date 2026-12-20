@@ -9,9 +9,6 @@ namespace Jellyfin.Plugin.HolyArrsRequests.Api;
 /// <summary>The Calendar tab, download progress on Jellyfin posters, and the admin link to HolyArrs.</summary>
 public partial class HolyArrsRequestsController
 {
-    private static readonly object ProgressLock = new();
-    private static DateTime _progressAt = DateTime.MinValue;
-    private static List<ProgressRow> _progress = new();
 
     /// <summary>What the browser needs to decide which extras to show.</summary>
     [HttpGet("Info")]
@@ -20,7 +17,7 @@ public partial class HolyArrsRequestsController
         var cfg = Plugin.Instance!.Configuration;
         var isAdmin = User.IsInRole("Administrator");
         var rules = RulesFor(CurrentUser());
-        var web = string.IsNullOrWhiteSpace(cfg.HolyArrsWebUrl) ? cfg.HolyArrsUrl : cfg.HolyArrsWebUrl;
+        var web = Target.BrowserUrl;
         return Ok(new
         {
             isAdmin,
@@ -150,11 +147,11 @@ public partial class HolyArrsRequestsController
             return Ok(new { items = Array.Empty<object>() });
         }
 
-        lock (ProgressLock)
+        lock (Cache.ProgressLock)
         {
-            if (DateTime.UtcNow - _progressAt < TimeSpan.FromSeconds(4))
+            if (DateTime.UtcNow - Cache.ProgressAt < TimeSpan.FromSeconds(4))
             {
-                return Ok(new { items = _progress });
+                return Ok(new { items = Cache.Progress });
             }
         }
 
@@ -165,7 +162,7 @@ public partial class HolyArrsRequestsController
             .ToList();
 
         var unknown = active.Select(d => Int(d!["title_id"]))
-            .Where(t => t is not null && !TitleIds.ContainsKey(t.Value))
+            .Where(t => t is not null && !Cache.TitleIds.ContainsKey(t.Value))
             .Select(t => t!.Value).Distinct().Take(25).ToList();
         await Task.WhenAll(unknown.Select(async t =>
         {
@@ -173,14 +170,14 @@ public partial class HolyArrsRequestsController
             var node = title?["title"] ?? title;
             if (node is not null)
             {
-                TitleIds[t] = (Str(node["kind"]), Str(node["ids"]?["tmdb"]) ?? Str(node["tmdb_id"]));
+                Cache.TitleIds[t] = (Str(node["kind"]), Str(node["ids"]?["tmdb"]) ?? Str(node["tmdb_id"]));
             }
         })).ConfigureAwait(false);
 
         foreach (var d in active)
         {
             var tid = Int(d!["title_id"]);
-            if (tid is null || !TitleIds.TryGetValue(tid.Value, out var ids) || string.IsNullOrEmpty(ids.Tmdb))
+            if (tid is null || !Cache.TitleIds.TryGetValue(tid.Value, out var ids) || string.IsNullOrEmpty(ids.Tmdb))
             {
                 continue;
             }
@@ -210,11 +207,11 @@ public partial class HolyArrsRequestsController
             }
         }
 
-        lock (ProgressLock)
+        lock (Cache.ProgressLock)
         {
-            _progress = rows.Values.ToList();
-            _progressAt = DateTime.UtcNow;
-            return Ok(new { items = _progress });
+            Cache.Progress = rows.Values.ToList();
+            Cache.ProgressAt = DateTime.UtcNow;
+            return Ok(new { items = Cache.Progress });
         }
     }
 
@@ -243,5 +240,5 @@ public partial class HolyArrsRequestsController
     private static string? WebImage(string? url) =>
         url is not null && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? url : null;
 
-    private sealed record ProgressRow(string JellyfinId, string? Phase, string? Label, double Progress, long? EtaSeconds, string? Covers);
+    internal sealed record ProgressRow(string JellyfinId, string? Phase, string? Label, double Progress, long? EtaSeconds, string? Covers);
 }

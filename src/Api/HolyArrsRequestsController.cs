@@ -419,6 +419,8 @@ public partial class HolyArrsRequestsController : ControllerBase
     // Sends a request to HolyArrs as the API key's owner and remembers which Jellyfin user it was for.
     private async Task<ActionResult> SendAsk(AskBody body, string userName, string what)
     {
+        // The request belongs in the requester's HolyArrs, even when an admin approves it.
+        _forcedTarget = TargetFor(userName);
         var payload = new JsonObject { ["id"] = "tmdb:" + body.TmdbId, ["kind"] = body.Kind };
         if (!string.IsNullOrEmpty(body.Quality))
         {
@@ -546,11 +548,11 @@ public partial class HolyArrsRequestsController : ControllerBase
     private async Task<(int Status, string Text)> Send(HttpMethod method, string path, JsonNode body)
     {
         var cfg = Plugin.Instance!.Configuration;
-        using var req = new HttpRequestMessage(method, cfg.HolyArrsUrl.TrimEnd('/') + path)
+        using var req = new HttpRequestMessage(method, Target.BaseUrl + path)
         {
             Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json")
         };
-        req.Headers.Add("X-Api-Key", cfg.ApiKey);
+        req.Headers.Add("X-Api-Key", Target.ApiKey);
         req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         using var resp = await Http.SendAsync(req).ConfigureAwait(false);
         return ((int)resp.StatusCode, await resp.Content.ReadAsStringAsync().ConfigureAwait(false));
@@ -716,8 +718,8 @@ public partial class HolyArrsRequestsController : ControllerBase
     private async Task<JsonNode?> GetJson(string path)
     {
         var cfg = Plugin.Instance!.Configuration;
-        using var req = new HttpRequestMessage(HttpMethod.Get, cfg.HolyArrsUrl.TrimEnd('/') + path);
-        req.Headers.Add("X-Api-Key", cfg.ApiKey);
+        using var req = new HttpRequestMessage(HttpMethod.Get, Target.BaseUrl + path);
+        req.Headers.Add("X-Api-Key", Target.ApiKey);
         try
         {
             using var resp = await Http.SendAsync(req).ConfigureAwait(false);

@@ -23,6 +23,26 @@
                     <input is="emby-input" type="password" id="ApiKey" label="HolyArrs API key" autocomplete="off" />
                     <div class="fieldDescription">Stays on the server. Browsers never see it.</div>
                 </div>
+                <h3 class="sectionTitle">Second HolyArrs (optional)</h3>
+                <p class="fieldDescription">For example a French HolyArrs. The people listed here search and request there; everyone else uses the HolyArrs above.</p>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="SecondName" label="Name" />
+                    <div class="fieldDescription">Only for you, e.g. French.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="SecondHolyArrsUrl" label="Second HolyArrs address (as this server reaches it)" />
+                    <div class="fieldDescription">For example http://192.168.1.99:6263</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="SecondHolyArrsWebUrl" label="Second HolyArrs address in a browser (optional)" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="password" id="SecondApiKey" label="Second HolyArrs API key" autocomplete="off" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="SecondUsers" label="Who uses it (Jellyfin user names)" />
+                    <div class="fieldDescription">Comma separated, e.g. Patrick, Breeze</div>
+                </div>
                 <h3 class="sectionTitle">Request rules</h3>
                 <p class="fieldDescription">These apply to everyone who doesn't have their own rules below. Admins can always request, never wait for approval and have no limits.</p>
                 <div class="checkboxContainer">
@@ -179,7 +199,7 @@
                     page.querySelector('#HolyArrsWebUrl').value = config.HolyArrsWebUrl || '';
                     page.querySelector('#StreamingRegion').value = config.StreamingRegion || '';
                     ['ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'DefaultAutoApprove', 'DefaultAllow4K', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'].forEach(function (k) { page.querySelector('#' + k).checked = config[k] !== false; });
-                    ['NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey'].forEach(function (k) { page.querySelector('#' + k).value = config[k] || ''; });
+                    ['NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey', 'SecondUsers'].forEach(function (k) { page.querySelector('#' + k).value = config[k] || ''; });
                     page.querySelector('#DefaultMovieLimit').value = num(config.DefaultMovieLimit);
                     page.querySelector('#DefaultShowLimit').value = num(config.DefaultShowLimit);
                     return ApiClient.getUsers().then(function (users) { renderUsers(config, users || []); loadedUsers = true; });
@@ -195,7 +215,7 @@
                     config.HolyArrsWebUrl = page.querySelector('#HolyArrsWebUrl').value.trim();
                     config.StreamingRegion = page.querySelector('#StreamingRegion').value.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
                     ['ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'DefaultAutoApprove', 'DefaultAllow4K', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'].forEach(function (k) { config[k] = page.querySelector('#' + k).checked; });
-                    ['NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey'].forEach(function (k) { config[k] = page.querySelector('#' + k).value.trim(); });
+                    ['NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey', 'SecondUsers'].forEach(function (k) { config[k] = page.querySelector('#' + k).value.trim(); });
                     config.DefaultMovieLimit = num(page.querySelector('#DefaultMovieLimit').value);
                     config.DefaultShowLimit = num(page.querySelector('#DefaultShowLimit').value);
                     if (loadedUsers) config.UserRules = readUsers();

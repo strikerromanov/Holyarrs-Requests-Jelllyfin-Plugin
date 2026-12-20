@@ -9,7 +9,6 @@ namespace Jellyfin.Plugin.HolyArrsRequests.Api;
 public partial class HolyArrsRequestsController
 {
     // HolyArrs title id -> (kind, TMDB id), for downloads that have no request (and so no poster).
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, (string? Kind, string? Tmdb)> TitleIds = new();
 
     private static readonly HashSet<string> FinishedPhases = new(StringComparer.Ordinal) { "done", "failed", "removed", "vanished" };
 
@@ -179,7 +178,7 @@ public partial class HolyArrsRequestsController
 
         var missing = activeRows.Concat(recentRows)
             .Select(d => Int(d["title_id"]))
-            .Where(t => t is not null && !titleJf.ContainsKey(t.Value) && !TitleIds.ContainsKey(t.Value))
+            .Where(t => t is not null && !titleJf.ContainsKey(t.Value) && !Cache.TitleIds.ContainsKey(t.Value))
             .Select(t => t!.Value)
             .Distinct()
             .Take(25)
@@ -190,7 +189,7 @@ public partial class HolyArrsRequestsController
             var node = title?["title"] ?? title;
             if (node is not null)
             {
-                TitleIds[t] = (Str(node["kind"]), Str(node["ids"]?["tmdb"]) ?? Str(node["tmdb_id"]));
+                Cache.TitleIds[t] = (Str(node["kind"]), Str(node["ids"]?["tmdb"]) ?? Str(node["tmdb_id"]));
             }
         })).ConfigureAwait(false);
 
@@ -206,7 +205,7 @@ public partial class HolyArrsRequestsController
                 return known;
             }
 
-            if (TitleIds.TryGetValue(tid.Value, out var ids) && !string.IsNullOrEmpty(ids.Tmdb) && (ids.Kind ?? kind) is "movie" or "show")
+            if (Cache.TitleIds.TryGetValue(tid.Value, out var ids) && !string.IsNullOrEmpty(ids.Tmdb) && (ids.Kind ?? kind) is "movie" or "show")
             {
                 var found = FindJellyfinItem((ids.Kind ?? kind)!, ids.Tmdb!, user);
                 if (found is not null)
@@ -346,8 +345,8 @@ public partial class HolyArrsRequestsController
     private async Task<(int Status, string Text)> SendEmpty(HttpMethod method, string path)
     {
         var cfg = Plugin.Instance!.Configuration;
-        using var req = new HttpRequestMessage(method, cfg.HolyArrsUrl.TrimEnd('/') + path);
-        req.Headers.Add("X-Api-Key", cfg.ApiKey);
+        using var req = new HttpRequestMessage(method, Target.BaseUrl + path);
+        req.Headers.Add("X-Api-Key", Target.ApiKey);
         req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         using var resp = await Http.SendAsync(req).ConfigureAwait(false);
         return ((int)resp.StatusCode, await resp.Content.ReadAsStringAsync().ConfigureAwait(false));

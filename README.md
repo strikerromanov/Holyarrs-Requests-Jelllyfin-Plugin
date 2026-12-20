@@ -55,7 +55,7 @@ The HolyArrs API key stays on the Jellyfin server. Browsers only talk to Jellyfi
 
 - Jellyfin **12.x**.
 - The [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) plugin, which adds the plugin's script to the Jellyfin web app.
-- A HolyArrs server Jellyfin can reach, and a HolyArrs API key.
+- A HolyArrs server (**1.4 or newer**) Jellyfin can reach, and a HolyArrs API key. Older HolyArrs versions lack the search routes the plugin uses, and searches fail with an error.
 
 ## Install
 
@@ -84,6 +84,7 @@ Download the zip from [Releases](https://github.com/strikerromanov/Holyarrs-Requ
    - **Request rules** for everyone: may request, send straight away or wait for an admin's approval, allow 4K, and movie and show requests per week (0 = no limit).
    - **Rules for each person**, for anyone who needs different rules. Untick *Use the rules above* under their name.
    - **HolyArrs address in a browser** (optional), for the admins' *Manage in HolyArrs* link. Leave it blank if browsers use the same address as the server.
+   - **Second HolyArrs** (optional), for example a French one: its address, API key and the Jellyfin user names who should use it. Their searches, requests, download progress, problem reports and notifications go to the second HolyArrs; everyone else keeps the main one. Each HolyArrs keeps its own caches, so title ids never mix.
    - **Streaming country** (optional), for *Where to watch* and browsing by service. Blank uses Jellyfin's metadata country.
    - **MDBList API key** (optional), for IMDb, Rotten Tomatoes, Metacritic, Letterboxd and Trakt scores. Get a free key at mdblist.com under Preferences → API.
    - **Notifications** (optional): a Discord webhook, an ntfy topic (with `{user}` for one topic per person) and token, or any webhook address. *Save and send a test message* checks them.

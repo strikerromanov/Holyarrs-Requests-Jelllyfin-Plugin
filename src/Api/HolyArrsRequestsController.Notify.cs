@@ -49,26 +49,33 @@ public partial class HolyArrsRequestsController
         {
             await RefreshWatchDates(logger, cancellationToken).ConfigureAwait(false);
 
-            var asksTask = FetchJson("/api/v1/asks?limit=500", logger);
-            var reportsTask = FetchJson("/api/v1/reports?limit=200", logger);
+            // Each HolyArrs (main, and the second one when set up) has its own requests and reports.
+            var targets = AllTargets();
+            var asksTasks = targets.Select(t => FetchJson("/api/v1/asks?limit=500", logger, t)).ToList();
+            var reportsTasks = targets.Select(t => FetchJson("/api/v1/reports?limit=200", logger, t)).ToList();
             var log = await ReadLog().ConfigureAwait(false);
             var held = await ReadStore<List<HeldAsk>>(HeldPath).ConfigureAwait(false);
             var localReports = await ReadStore<List<ReportEntry>>(ReportsPath).ConfigureAwait(false);
             var watch = await ReadStore<List<WatchEntry>>(WatchPath).ConfigureAwait(false);
             var reasons = await Reasons().ConfigureAwait(false);
-            var asks = await asksTask.ConfigureAwait(false);
-            var reports = await reportsTask.ConfigureAwait(false);
-            if (asks is null)
+            var asksPer = await Task.WhenAll(asksTasks).ConfigureAwait(false);
+            var reportsPer = await Task.WhenAll(reportsTasks).ConfigureAwait(false);
+
+            // If one HolyArrs can't be reached, skip this round rather than forget its states and repeat old news later.
+            if (asksPer.Any(a => a is null))
             {
                 return;
             }
 
-            var askers = log.GroupBy(e => e.Kind + ":" + e.TmdbId)
+            // Main keeps its old state keys ("ask:12"); others get their own ("ask@second:12") so ids never collide.
+            static string Prefix(HolyArrsTarget t, string what) => t.Key == "main" ? what + ":" : what + "@" + t.Key + ":";
+
+            var askers = log.GroupBy(e => TargetFor(e.User).Key + "|" + e.Kind + ":" + e.TmdbId)
                 .ToDictionary(g => g.Key, g => g.Select(e => e.User).Distinct(StringComparer.OrdinalIgnoreCase).ToList(), StringComparer.Ordinal);
 
             // Every thing worth a message, with its current state.
             var now = new Dictionary<string, (string State, Func<string?, Notice?> Message)>(StringComparer.Ordinal);
-            foreach (var a in (asks["asks"] as JsonArray) ?? new JsonArray())
+            foreach (var (target, a) in targets.Zip(asksPer).SelectMany(p => ((p.Second!["asks"] as JsonArray) ?? new JsonArray()).Select(a => (p.First, a))))
             {
                 if (a is null || Int(a["id"]) is not int id)
                 {
@@ -80,11 +87,11 @@ public partial class HolyArrsRequestsController
                 var key = kind + ":" + tmdb;
                 var name = NameYear(Str(a["name"]), Int(a["year"]));
                 var poster = Str(a["poster"]);
-                var who = askers.TryGetValue(key, out var w) ? w : new List<string>();
+                var who = askers.TryGetValue(target.Key + "|" + key, out var w) ? w : new List<string>();
                 var whoText = who.Count > 0 ? string.Join(", ", who) : Str(a["asked_by"]?["name"]);
                 var seasons = Str(a["season_words"]);
                 var reason = reasons.TryGetValue(key, out var r) ? r.Reason : null;
-                now["ask:" + id] = (Str(a["state"]) ?? string.Empty, before => (Str(a["state"]), before) switch
+                now[Prefix(target, "ask") + id] = (Str(a["state"]) ?? string.Empty, before => (Str(a["state"]), before) switch
                 {
                     ("asked", null) => new Notice("waiting", "Waiting for approval: " + name, (whoText ?? "Someone") + " asked for " + (kind == "show" ? (seasons ?? "a show") + " of " : string.Empty) + name + ". Approve it in the Requests tab.", poster, null, kind, tmdb, true),
                     ("approved", "asked") when who.Count > 0 => new Notice("approved", "Approved: " + name, name + " will download soon.", poster, string.Join(", ", who), kind, tmdb),
@@ -106,14 +113,16 @@ public partial class HolyArrsRequestsController
                 });
             }
 
-            var remote = ((reports?["reports"] as JsonArray) ?? new JsonArray()).Where(x => Int(x?["id"]) is not null).ToDictionary(x => Int(x!["id"])!.Value);
+            var remotes = targets.Zip(reportsPer).ToDictionary(p => p.First.Key, p => ((p.Second?["reports"] as JsonArray) ?? new JsonArray()).Where(x => Int(x?["id"]) is not null).ToDictionary(x => Int(x!["id"])!.Value), StringComparer.Ordinal);
             foreach (var rep in localReports.Where(x => x.Id > 0).GroupBy(x => x.Id).Select(g => g.Last()))
             {
-                remote.TryGetValue(rep.Id, out var rr);
+                var repTarget = TargetFor(rep.User);
+                JsonNode? rr = null;
+                remotes.GetValueOrDefault(repTarget.Key)?.TryGetValue(rep.Id, out rr);
                 var state = Str(rr?["state"]) ?? "open";
                 var name = Str(rr?["title_name"]) ?? rep.Name ?? "a title";
                 var reply = Str(rr?["reply"]);
-                now["report:" + rep.Id] = (state, before => (state, before) switch
+                now[Prefix(repTarget, "report") + rep.Id] = (state, before => (state, before) switch
                 {
                     (not "fixed", null) => new Notice("problem", "Problem reported: " + name, rep.User + " reported " + (rep.What ?? "a problem") + (string.IsNullOrWhiteSpace(rep.Kind) ? "" : " (" + rep.Kind.Replace('_', ' ') + ")") + ".", null, null, null, null, true),
                     ("fixed", not "fixed" and not null) => new Notice("fixed", "Fixed: " + name, string.IsNullOrWhiteSpace(reply) ? "The problem you reported is fixed." : reply, null, rep.User, null, null),
@@ -121,7 +130,7 @@ public partial class HolyArrsRequestsController
                 });
             }
 
-            var asked = ((asks["asks"] as JsonArray) ?? new JsonArray()).Select(x => Str(x?["kind"]) + ":" + Str(x?["tmdb_id"])).ToHashSet(StringComparer.Ordinal);
+            var asked = asksPer.SelectMany(x => (x!["asks"] as JsonArray) ?? new JsonArray()).Select(x => Str(x?["kind"]) + ":" + Str(x?["tmdb_id"])).ToHashSet(StringComparer.Ordinal);
             foreach (var wl in watch)
             {
                 var already = asked.Contains(wl.Kind + ":" + wl.TmdbId);
@@ -213,13 +222,13 @@ public partial class HolyArrsRequestsController
         }).ConfigureAwait(false);
     }
 
-    private static async Task<JsonNode?> FetchJson(string path, ILogger logger)
+    private static async Task<JsonNode?> FetchJson(string path, ILogger logger, HolyArrsTarget? target = null)
     {
-        var cfg = Plugin.Instance!.Configuration;
+        var t = target ?? MainTarget();
         try
         {
-            using var req = new HttpRequestMessage(HttpMethod.Get, cfg.HolyArrsUrl.TrimEnd('/') + path);
-            req.Headers.Add("X-Api-Key", cfg.ApiKey);
+            using var req = new HttpRequestMessage(HttpMethod.Get, t.BaseUrl + path);
+            req.Headers.Add("X-Api-Key", t.ApiKey);
             using var resp = await Http.SendAsync(req).ConfigureAwait(false);
             return resp.IsSuccessStatusCode ? JsonNode.Parse(await resp.Content.ReadAsStringAsync().ConfigureAwait(false)) : null;
         }

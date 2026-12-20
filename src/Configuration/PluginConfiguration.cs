@@ -13,6 +13,21 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>HolyArrs API key. Kept server-side; never sent to browsers.</summary>
     public string ApiKey { get; set; } = string.Empty;
 
+    /// <summary>Second HolyArrs address as Jellyfin's server reaches it (optional), e.g. a French HolyArrs.</summary>
+    public string SecondHolyArrsUrl { get; set; } = string.Empty;
+
+    /// <summary>Second HolyArrs address in a browser, for the admin link. Blank: same as SecondHolyArrsUrl.</summary>
+    public string SecondHolyArrsWebUrl { get; set; } = string.Empty;
+
+    /// <summary>Second HolyArrs API key. Kept server-side; never sent to browsers.</summary>
+    public string SecondApiKey { get; set; } = string.Empty;
+
+    /// <summary>Name for the second HolyArrs, shown in settings, e.g. "French".</summary>
+    public string SecondName { get; set; } = string.Empty;
+
+    /// <summary>Jellyfin user names, comma separated, whose requests go to the second HolyArrs. Everyone else uses the main one.</summary>
+    public string SecondUsers { get; set; } = string.Empty;
+
     /// <summary>Whether non-admin users may request. Admins always may.</summary>
     public bool AllowAllUsers { get; set; } = true;
 

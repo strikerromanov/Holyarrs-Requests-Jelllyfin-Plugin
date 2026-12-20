@@ -13,9 +13,6 @@ public partial class HolyArrsRequestsController
 {
     private static readonly HashSet<string> ReportKinds = new(StringComparer.Ordinal) { "picture", "sound", "subtitles", "wont_play", "other" };
     private static readonly SemaphoreSlim StoreLock = new(1, 1);
-    private static readonly SemaphoreSlim TitlesLock = new(1, 1);
-    private static Dictionary<string, int> _titlesByTmdb = new(StringComparer.Ordinal);
-    private static DateTime _titlesAt = DateTime.MinValue;
 
     private static string ReportsPath => Path.Combine(Plugin.Instance!.DataFolderPath, "reports.json");
 
@@ -376,23 +373,23 @@ public partial class HolyArrsRequestsController
     /// <summary>kind:tmdb -> HolyArrs title id, from the whole Library (refreshed every 10 minutes).</summary>
     private async Task<Dictionary<string, int>> TitlesByTmdb()
     {
-        if (DateTime.UtcNow - _titlesAt < TimeSpan.FromMinutes(10))
+        if (DateTime.UtcNow - Cache.TitlesAt < TimeSpan.FromMinutes(10))
         {
-            return _titlesByTmdb;
+            return Cache.TitlesByTmdb;
         }
 
-        await TitlesLock.WaitAsync().ConfigureAwait(false);
+        await Cache.TitlesLock.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (DateTime.UtcNow - _titlesAt < TimeSpan.FromMinutes(10))
+            if (DateTime.UtcNow - Cache.TitlesAt < TimeSpan.FromMinutes(10))
             {
-                return _titlesByTmdb;
+                return Cache.TitlesByTmdb;
             }
 
             var data = await GetJson("/api/v1/titles").ConfigureAwait(false);
             if (data?["titles"] is not JsonArray titles)
             {
-                return _titlesByTmdb;
+                return Cache.TitlesByTmdb;
             }
 
             var map = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -403,22 +400,22 @@ public partial class HolyArrsRequestsController
                 if (Int(t?["id"]) is int id && kind is "movie" or "show" && !string.IsNullOrEmpty(tmdb))
                 {
                     map.TryAdd(kind + ":" + tmdb, id);
-                    TitleIds.TryAdd(id, (kind, tmdb));
+                    Cache.TitleIds.TryAdd(id, (kind, tmdb));
                 }
             }
 
-            _titlesByTmdb = map;
-            _titlesAt = DateTime.UtcNow;
+            Cache.TitlesByTmdb = map;
+            Cache.TitlesAt = DateTime.UtcNow;
             return map;
         }
         finally
         {
-            TitlesLock.Release();
+            Cache.TitlesLock.Release();
         }
     }
 
-    private static string? TmdbForTitle(int? titleId) =>
-        titleId is int t && TitleIds.TryGetValue(t, out var ids) ? ids.Tmdb : null;
+    private string? TmdbForTitle(int? titleId) =>
+        titleId is int t && Cache.TitleIds.TryGetValue(t, out var ids) ? ids.Tmdb : null;
 
     private static async Task<T> ReadStore<T>(string path)
         where T : new()
