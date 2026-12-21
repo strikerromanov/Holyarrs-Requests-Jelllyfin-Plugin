@@ -29,6 +29,7 @@ The plugin adds to the Jellyfin web app:
   - Who may request 4K. The 4K choice is hidden for people who may not.
   - Weekly limits for movies and shows. The request window shows what's left, for example *2 of 3 movie requests left this week*.
   - Admins can always request, never wait for approval and have no limits.
+- **Downloads tab:** live progress, speed and time left for each of your requests while it downloads, refreshed every 3 seconds, plus what finished in the last 2 days. Admins can switch to everyone's downloads. It can be turned off; then downloads show in the Requests tab instead.
 - **Requests tab:** a **Requests** tab on the Home page, next to Home and Favorites:
   - **Downloading now:** live progress, speed and time left for each download in HolyArrs. It refreshes every 5 seconds while something downloads. Stalled and failed downloads say why.
   - **Finished in the last 2 days:** completed and failed downloads.
@@ -42,7 +43,7 @@ The plugin adds to the Jellyfin web app:
   - Titles in libraries you can't open stay hidden, as in the rest of Jellyfin.
 - **Download progress on posters:** while HolyArrs downloads a movie or episodes of a show that's already in Jellyfin, its poster shows a progress bar, and its page shows the progress and time left.
 - **Manage in HolyArrs (admins only):** a link on movie and show pages that opens the title in HolyArrs.
-- **Tabs:** Requests and Calendar are added through [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced)'s tab support. Without Jellyfin Enhanced, buttons in the header open the same views.
+- **Tabs:** Requests, Downloads and Calendar are added through [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced)'s tab support. Without Jellyfin Enhanced, buttons in the header open the same views.
 - **If you use Jellyfin Enhanced:** turn off the features that read Sonarr, Radarr and Seerr, since this plugin replaces them with HolyArrs: *Downloads page*, *Calendar page*, **arr links*, **arr tags* and **arr poster progress*.
 - **Every screen size:**
   - **TV layout and remotes:** arrow keys move between posters and inside the request window. OK selects. Back closes the window without leaving the page. Cards and text are larger for viewing from across the room.
@@ -73,7 +74,7 @@ The HolyArrs API key stays on the Jellyfin server. Browsers only talk to Jellyfi
 
 ### By hand
 
-Download the zip from [Releases](https://github.com/strikerromanov/Holyarrs-Requests-Jelllyfin-Plugin/releases), unzip it into `<jellyfin config>/plugins/HolyArrs Requests_1.10.0.0/`, and restart Jellyfin.
+Download the zip from [Releases](https://github.com/strikerromanov/Holyarrs-Requests-Jelllyfin-Plugin/releases), unzip it into `<jellyfin config>/plugins/HolyArrs Requests_1.12.0.0/`, and restart Jellyfin.
 
 ## Set up
 
@@ -107,7 +108,9 @@ Good to know:
 - **Scores are saved in `ratings.json`** and reused for a week per movie or show (never per episode), so MDBList is only asked again after that. A page of posters is one batched lookup, so the free allowance of 1,000 lookups a day is plenty. If fewer than 25 are left, the plugin shows only saved scores until the allowance resets.
 - **Notifications are sent by a scheduled task** (*HolyArrs Requests notifications*, every 2 minutes), so they arrive within a couple of minutes. The first run after setting them up sends nothing old. Give the API key to a HolyArrs user who may auto-approve, so approved requests download straight away.
 - **Direct adds (Advanced) skip HolyArrs's Requests page**, the same way Seerr adds straight to Radarr or Sonarr.
-- **Web app only.** The buttons are added to the Jellyfin web app. It works in browsers (desktop, phone, and Jellyfin's TV layout) and in apps that show the server's web app, such as the Android app. The LG webOS and Samsung Tizen apps also show the web app, so they should work, but they haven't been tested. Native apps such as Android TV, Roku, Swiftfin and Infuse don't run web plugins.
+- **Apps without the web pages (Android TV, Roku, Swiftfin):** they can't show the plugin's buttons, so the plugin adds a **HolyArrs channel** (under Channels or My Media). It has *My downloads* (live progress), *My requests*, *Trending now*, *Popular movies*, *Popular shows* and *Coming soon*. Open a title, then open *▶ Request…* (or pick a season) to request it: opening that folder sends the request, with the same rules, approvals and HolyArrs as on the web. Apps sort channel folders by name unless you sort by date added, which keeps the plugin's order. The channel can be turned off.
+- **Language:** screens are in English or French, following each person's Jellyfin display language, or set one language for everyone in the settings. The channel uses French for people with French as their audio language, or who use a second HolyArrs named French.
+- **Web app only.** The buttons are added to the Jellyfin web app. It works in browsers (desktop, phone, and Jellyfin's TV layout) and in apps that show the server's web app, such as the Android app. The LG webOS and Samsung Tizen apps also show the web app, so they should work, but they haven't been tested. Native apps such as Android TV, Roku, Swiftfin and Infuse don't run web plugins. The HolyArrs channel covers those apps.
 - Library folders whose name contains "not managed" are hidden from the Advanced folder list.
 
 ## API

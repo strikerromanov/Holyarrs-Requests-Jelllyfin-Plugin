@@ -28,6 +28,8 @@ public partial class HolyArrsRequestsController
             needsApproval = !rules.AutoApprove,
             waitingForAdmin = isAdmin ? await WaitingCount().ConfigureAwait(false) : 0,
             posterProgress = cfg.ShowPosterProgress,
+            downloadsTab = cfg.ShowDownloadsTab,
+            language = cfg.Language is "en" or "fr" ? cfg.Language : null,
             // Only admins get a link into HolyArrs; members can't sign in there anyway.
             holyArrsWebUrl = isAdmin && cfg.ShowAdminLink && !string.IsNullOrWhiteSpace(web) ? web.TrimEnd('/') : null
         });

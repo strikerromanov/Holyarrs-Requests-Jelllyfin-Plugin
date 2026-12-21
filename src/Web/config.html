@@ -5,7 +5,7 @@
     <title>HolyArrs Requests</title>
 </head>
 <body>
-<div id="holyArrsRequestsConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+<div id="holyArrsRequestsConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
     <div data-role="content">
         <div class="content-primary">
             <form id="holyArrsRequestsConfigForm">
@@ -138,6 +138,27 @@
                         <span>Show admins a "Manage in HolyArrs" link on movie and show pages</span>
                     </label>
                 </div>
+                <div class="checkboxContainer">
+                    <label>
+                        <input is="emby-checkbox" type="checkbox" id="ShowDownloadsTab" />
+                        <span>Downloads tab: live speed and time left for each person's downloads</span>
+                    </label>
+                </div>
+                <div class="checkboxContainer">
+                    <label>
+                        <input is="emby-checkbox" type="checkbox" id="EnableChannel" />
+                        <span>"HolyArrs" channel, to browse, request and follow downloads in apps without these pages (Android TV, LG, Swiftfin)</span>
+                    </label>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="Language">Language</label>
+                    <select is="emby-select" id="Language" class="emby-select-withcolor emby-select">
+                        <option value="auto">Automatic: each person's Jellyfin display language</option>
+                        <option value="en">English for everyone</option>
+                        <option value="fr">Français pour tout le monde</option>
+                    </select>
+                    <div class="fieldDescription">Automatic uses French for people whose Jellyfin is in French. The channel uses French for people with French audio, or who use a second HolyArrs named French.</div>
+                </div>
                 <div>
                     <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
                 </div>
@@ -198,8 +219,9 @@
                     page.querySelector('#AllowAllUsers').checked = config.AllowAllUsers !== false;
                     page.querySelector('#HolyArrsWebUrl').value = config.HolyArrsWebUrl || '';
                     page.querySelector('#StreamingRegion').value = config.StreamingRegion || '';
-                    ['ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'DefaultAutoApprove', 'DefaultAllow4K', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'].forEach(function (k) { page.querySelector('#' + k).checked = config[k] !== false; });
+                    ['ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'ShowDownloadsTab', 'EnableChannel', 'DefaultAutoApprove', 'DefaultAllow4K', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'].forEach(function (k) { page.querySelector('#' + k).checked = config[k] !== false; });
                     ['NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey', 'SecondUsers'].forEach(function (k) { page.querySelector('#' + k).value = config[k] || ''; });
+                    page.querySelector('#Language').value = config.Language || 'auto';
                     page.querySelector('#DefaultMovieLimit').value = num(config.DefaultMovieLimit);
                     page.querySelector('#DefaultShowLimit').value = num(config.DefaultShowLimit);
                     return ApiClient.getUsers().then(function (users) { renderUsers(config, users || []); loadedUsers = true; });
@@ -214,8 +236,9 @@
                     config.AllowAllUsers = page.querySelector('#AllowAllUsers').checked;
                     config.HolyArrsWebUrl = page.querySelector('#HolyArrsWebUrl').value.trim();
                     config.StreamingRegion = page.querySelector('#StreamingRegion').value.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
-                    ['ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'DefaultAutoApprove', 'DefaultAllow4K', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'].forEach(function (k) { config[k] = page.querySelector('#' + k).checked; });
+                    ['ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'ShowDownloadsTab', 'EnableChannel', 'DefaultAutoApprove', 'DefaultAllow4K', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'].forEach(function (k) { config[k] = page.querySelector('#' + k).checked; });
                     ['NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey', 'SecondUsers'].forEach(function (k) { config[k] = page.querySelector('#' + k).value.trim(); });
+                    config.Language = page.querySelector('#Language').value;
                     config.DefaultMovieLimit = num(page.querySelector('#DefaultMovieLimit').value);
                     config.DefaultShowLimit = num(page.querySelector('#DefaultShowLimit').value);
                     if (loadedUsers) config.UserRules = readUsers();

@@ -9,6 +9,14 @@
     "imageUrl": "",
     "versions": [
       {
+        "version": "1.12.0.0",
+        "changelog": "Downloads tab with live speed and time left for your requests. A HolyArrs channel so Android TV, Roku and Swiftfin can browse, request and follow downloads. Screens in French for people whose Jellyfin is in French (or one language for everyone). Each can be turned off in the settings.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/strikerromanov/Holyarrs-Requests-Jelllyfin-Plugin/releases/download/v1.12.0.0/holyarrs-requests_1.12.0.0.zip",
+        "checksum": "c4fe8edd577c4a1971e7adb21f6b427c",
+        "timestamp": "2026-12-21T09:12:50Z"
+      },
+      {
         "version": "1.11.0.0",
         "changelog": "Two HolyArrs from one Jellyfin: name the people who should use a second HolyArrs (for example a French one) and their searches, requests, download progress and notifications go there, while everyone else keeps the main one. Each HolyArrs keeps its own caches, so title ids never mix. Needs HolyArrs 1.4 or newer.",
         "targetAbi": "12.0.0.0",

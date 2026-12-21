@@ -81,4 +81,13 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Show admins a "Manage in HolyArrs" link on movie and show pages.</summary>
     public bool ShowAdminLink { get; set; } = true;
+
+    /// <summary>Show a separate Downloads tab with live progress of downloads.</summary>
+    public bool ShowDownloadsTab { get; set; } = true;
+
+    /// <summary>Add a "HolyArrs" channel, so apps without the web pages (Android TV, LG, Swiftfin) can browse and request.</summary>
+    public bool EnableChannel { get; set; } = true;
+
+    /// <summary>Language of the plugin's screens: "auto" (each person's Jellyfin display language), "en" or "fr".</summary>
+    public string Language { get; set; } = "auto";
 }
