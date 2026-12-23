@@ -9,6 +9,14 @@
     "imageUrl": "",
     "versions": [
       {
+        "version": "1.16.0.0",
+        "changelog": "Notifications on your own phone: a Notifications button in the Requests tab connects each person to the free ntfy app, with a private topic (Android: scan the code; iPhone: type it). Everyone chooses what to hear about, and nothing is sent until they turn it on. Messages contain the title and pass through ntfy.sh, or your own ntfy server. Admins can turn it off.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/strikerromanov/Holyarrs-Requests-Jelllyfin-Plugin/releases/download/v1.16.0.0/holyarrs-requests_1.16.0.0.zip",
+        "checksum": "66c98b80f3183db2d6607f3976f1db3d",
+        "timestamp": "2026-12-23T21:46:41Z"
+      },
+      {
         "version": "1.15.0.0",
         "changelog": "Who requested what, by MusicVI: turn on \"Everyone sees who requested what\" in the People tab to show names and profile pictures in the Requests tab (with a filter per person), on title pages and on the home page. Off by default. Home page rows now follow the French display language too.",
         "targetAbi": "12.0.0.0",
