@@ -3525,8 +3525,9 @@
         if (have && Date.now() - (state.homeAt || 0) < (busy ? 15000 : 60000)) return;
         state.homeLoading = true;
         state.homeAt = Date.now();
+        var showEveryone = info.showEveryoneRequests === true;
         Promise.all([
-            request('GET', 'HolyArrsRequests/Activity').catch(function () { return null; }),
+            request('GET', showEveryone ? 'HolyArrsRequests/Activity' : 'HolyArrsRequests/Activity?scope=mine').catch(function () { return null; }),
             request('GET', 'HolyArrsRequests/Watchlist').catch(function () { return null; })
         ]).then(function (r) {
             state.homeLoading = false;
@@ -3535,22 +3536,23 @@
             if (!h || !r[0]) return;
             // The server decides whose requests this user may see; turned-down ones stay off the home page.
             var all = (r[0].requests || []).filter(function (q) { return q.state !== 'turned_down'; });
-            // Only titles that are really on the server, split per person.
-            var here = all.filter(function (q) { return q.state === 'available' && q.jellyfinId; });
-            var groups = byRequester(here).slice(0, 5);
+            // Per-person rows only appear when the admin enabled ShowEveryoneRequests.
+            var groups = showEveryone
+                ? byRequester(all.filter(function (q) { return q.state === 'available' && q.jellyfinId; })).slice(0, 5)
+                : [];
             var coming = all.filter(function (q) {
-                return q.state !== 'available' && (q.askedByPeople || []).some(function (p) { return p.mine; });
+                return q.state !== 'available' && (!showEveryone || (q.askedByPeople || []).some(function (p) { return p.mine; }));
             }).slice(0, 20);
             var watch = ((r[1] && r[1].items) || []).filter(function (w) { return w.status !== 'available'; });
             function qk(q) { return q.kind + q.tmdbId + requestStatus(q).text; }
-            var key = JSON.stringify([groups.map(function (g) { return [g.key, g.items.length, g.items.slice(0, 20).map(qk)]; }),
+            var key = JSON.stringify([showEveryone ? 1 : 0, groups.map(function (g) { return [g.key, g.items.length, g.items.slice(0, 20).map(qk)]; }),
                 coming.map(qk), watch.map(function (w) { return w.kind + w.tmdbId + w.status + w.sub; })]);
             var old = h.querySelector('#' + HOME_ID);
             if (old && old.dataset.key === key) return;
             var nb = el('div');
             nb.id = HOME_ID;
             nb.dataset.key = key;
-            nb.dataset.busy = all.some(function (q) { return q.download; }) ? '1' : '0';
+            nb.dataset.busy = (showEveryone ? all : coming).some(function (q) { return q.download; }) ? '1' : '0';
             groups.forEach(function (g) { nb.appendChild(personHomeRow(g)); });
             if (coming.length) {
                 var s1 = rowSection(null, 'Coming to your library', null);
@@ -3563,7 +3565,7 @@
                 nb.appendChild(s2);
             }
             if (old) old.replaceWith(nb);
-            else {
+            else if (showEveryone) {
                 // Below the Recently Added rows when the home screen has them, otherwise right under the first row.
                 var anchor = null;
                 var kids = Array.prototype.slice.call(h.children);
@@ -3573,6 +3575,8 @@
                 }
                 if (anchor && anchor.parentNode === h) h.insertBefore(nb, anchor.nextSibling);
                 else h.insertBefore(nb, h.children[1] || null);
+            } else {
+                h.insertBefore(nb, h.children[1] || null);
             }
         }).catch(function () { state.homeLoading = false; });
     }
