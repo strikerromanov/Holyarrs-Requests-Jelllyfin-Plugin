@@ -396,10 +396,10 @@
         'Download season': 'Télécharger la saison', 'Download': 'Télécharger', 'No episodes to download in this season.': 'Aucun épisode à télécharger dans cette saison.',
         'Each episode is saved as its own file. If your browser asks to download several files, choose Allow.': 'Chaque épisode est enregistré dans son propre fichier. Si votre navigateur demande à télécharger plusieurs fichiers, choisissez Autoriser.',
         'Requests': 'Demandes', 'Downloads': 'Téléchargements', 'Calendar': 'Calendrier', 'Refresh': 'Actualiser',
-        'Mine': 'Les miennes', 'Everyone': 'Tout le monde', 'All': 'Tout', 'Waiting': 'En attente', 'In progress': 'En cours',
+        'Mine': 'Les miennes', 'Everyone': 'Tout le monde', 'You': 'Vous', 'you': 'vous', 'All': 'Tout', 'Waiting': 'En attente', 'In progress': 'En cours',
         'Ready': 'Prêt', 'Turned down': 'Refusé', 'Loading…': 'Chargement…', 'Close': 'Fermer', 'Cancel': 'Annuler',
         'Approve': 'Valider', 'Turn down': 'Refuser', 'Remove': 'Retirer', 'Request': 'Demander', 'Request…': 'Demander…',
-        'Requested': 'Demandé', 'Requested ✓': 'Demandé ✓', 'Sending…': 'Envoi…', 'Searching…': 'Recherche…', 'Seasons…': 'Saisons…',
+        'Requested': 'Demandé', 'Requested ✓': 'Demandé ✓', 'Requested by': 'Demandé par', 'Requested by you': 'Demandé par vous', 'Asked by': 'Demandé par', 'Sending…': 'Envoi…', 'Searching…': 'Recherche…', 'Seasons…': 'Saisons…',
         'Open': 'Ouvrir', 'Back': 'Retour', 'Done': 'Terminé', 'Failed': 'Échec', 'Pause': 'Pause', 'Resume': 'Reprendre',
         'Reopen': 'Rouvrir', 'Reopened.': 'Rouvert.', 'Fixed': 'Résolu', 'Clear': 'Effacer', 'Select': 'Sélectionnez', 'Tap': 'Touchez', 'Click': 'Cliquez',
         'Movie': 'Film', 'Movies': 'Films', 'Show': 'Série', 'Shows': 'Séries', 'Series': 'Séries', 'People': 'Personnes', 'Cast': 'Distribution',
@@ -468,7 +468,12 @@
         [/^(\d+) min ago$/, 'il y a $1 min'],
         [/^(\d+) h ago$/, 'il y a $1 h'],
         [/^(\d+) days ago$/, 'il y a $1 jours'],
+        [/^Asked (.+) by$/, function (m, w) { return 'Demandé ' + T(w) + ' par'; }],
         [/^Asked (.+)$/, function (m, w) { return 'Demandé ' + T(w); }],
+        [/^Requested by (.+)$/, function (m, w) { return 'Demandé par ' + T(w); }],
+        [/^and (\d+) others?$/, function (m, n) { return 'et ' + n + (n === '1' ? ' autre' : ' autres'); }],
+        [/^(\d+) of (\d+)$/, '$1 sur $2'],
+        [/^· (.+)$/, function (m, w) { return '· ' + T(w); }],
         [/^Reported (.+)$/, function (m, w) { return 'Signalé ' + T(w); }],
         [/^by (.+)$/, 'par $1'],
         [/^Season (\d+)$/, 'Saison $1'],
@@ -3515,6 +3520,20 @@
         return sec;
     }
 
+    // Last visible native Jellyfin section in .homeSectionsContainer that has a heading and native cards.
+    // Matches structure rather than English text so it works in French and any other Jellyfin language.
+    function homeAnchor(host) {
+        var kids = Array.prototype.slice.call(host.children);
+        for (var i = kids.length - 1; i >= 0; i--) {
+            var k = kids[i];
+            if (!k || k.id === HOME_ID || !k.querySelector) continue;
+            if (!k.querySelector('h2, h1, .sectionTitle')) continue;
+            if (!k.querySelector('.card, .itemsContainer > *')) continue;
+            if (k.getBoundingClientRect().height > 0) return k;
+        }
+        return null;
+    }
+
     function tickHome() {
         if (!info || info.homeRows === false || state.homeLoading) return;
         var page = visible(document.querySelectorAll('#indexPage'));
@@ -3566,13 +3585,7 @@
             }
             if (old) old.replaceWith(nb);
             else if (showEveryone) {
-                // Below the Recently Added rows when the home screen has them, otherwise right under the first row.
-                var anchor = null;
-                var kids = Array.prototype.slice.call(h.children);
-                for (var i = kids.length - 1; i >= 0; i--) {
-                    var hd = kids[i].querySelector && kids[i].querySelector('h2, h1, .sectionTitle');
-                    if (hd && /^recently added/i.test((hd.textContent || '').trim()) && kids[i].getBoundingClientRect().height > 0) { anchor = kids[i]; break; }
-                }
+                var anchor = homeAnchor(h);
                 if (anchor && anchor.parentNode === h) h.insertBefore(nb, anchor.nextSibling);
                 else h.insertBefore(nb, h.children[1] || null);
             } else {
