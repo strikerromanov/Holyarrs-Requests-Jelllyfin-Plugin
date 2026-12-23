@@ -110,6 +110,10 @@
                             <label><input is="emby-checkbox" type="checkbox" id="SeasonDownloadEveryone" /><span>Everyone gets the "Download season" button</span></label>
                             <div class="fieldDescription">People also need Jellyfin's own "Allow media downloads" permission.</div>
                         </div>
+                        <div class="checkboxContainer">
+                            <label><input is="emby-checkbox" type="checkbox" id="ShowEveryoneRequests" /><span>Everyone sees who requested what</span></label>
+                            <div class="fieldDescription">Names and profile pictures in the Requests tab, on title pages and on the home page. This includes titles in libraries a person can't open. People on the second HolyArrs only see each other.</div>
+                        </div>
                         <div id="hcUsers"><p class="fieldDescription">Loading people…</p></div>
                     </div>
                 </div>
@@ -344,6 +348,7 @@
                     $('#StreamingRegion').value = config.StreamingRegion || '';
                     $('#Language').value = config.Language || 'auto';
                     $('#SeasonDownloadEveryone').checked = config.SeasonDownloadEveryone === true;
+                    $('#ShowEveryoneRequests').checked = config.ShowEveryoneRequests === true;
                     loaded = true;
                     return ApiClient.getUsers().then(function (users) {
                         renderUsers(config, users || []);
@@ -368,6 +373,7 @@
                     CHECKS.forEach(function (k) { config[k] = $('#' + k).checked; });
                     config.StreamingRegion = $('#StreamingRegion').value.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
                     config.Language = $('#Language').value;
+                    config.ShowEveryoneRequests = $('#ShowEveryoneRequests').checked;
                     // Never overwrite people's settings with an empty list when the people didn't load.
                     if (loadedUsers) readPeople(config);
                     return ApiClient.updatePluginConfiguration(pluginId, config);

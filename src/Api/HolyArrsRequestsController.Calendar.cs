@@ -23,6 +23,7 @@ public partial class HolyArrsRequestsController
             isAdmin,
             calendar = cfg.ShowCalendar,
             homeRows = cfg.ShowHomeRows,
+            showEveryoneRequests = cfg.ShowEveryoneRequests,
             scores = ScoresEnabled,
             canRequest = rules.CanRequest,
             needsApproval = !rules.AutoApprove,

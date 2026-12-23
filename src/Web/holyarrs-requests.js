@@ -227,7 +227,20 @@
         '.har-bar-wait .har-bar-fill{background:rgba(220,150,30,.95);}',
         '.har-rq{display:flex;flex-direction:column;overflow:hidden;}',
         '.har-rq-main{display:flex;align-items:flex-start;width:100%;padding:.7em;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:.8em;-webkit-tap-highlight-color:transparent;}',
-        '.har-rq-who{font-size:.75em;opacity:.55;margin-top:.45em;}',
+        '.har-rq-who{font-size:.92em;opacity:.8;margin-top:.5em;}',
+        '.har-rq-who.har-who-people{display:flex;align-items:center;opacity:1;}',
+        '.har-rq-who .har-askedby-text{opacity:.95;}',
+        '.har-who-people b{font-weight:700;color:#fff;}',
+        '.har-avs{display:inline-flex;flex:0 0 auto;margin-right:.5em;}',
+        '.har-av{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.22);color:#fff;font-weight:700;box-shadow:0 0 0 .12em rgba(0,0,0,.55);}',
+        '.har-av + .har-av{margin-left:-.45em;}',
+        '.har-av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}',
+        '.har-av-i{line-height:1;text-transform:uppercase;}',
+        '.har-person-h{display:flex;align-items:center;}',
+        '.har-person-h .har-av{margin-right:.45em;}',
+        '.har-person-n{margin-left:auto;font-size:.6em;font-weight:400;opacity:.7;}',
+        '.har-chip-p{display:inline-flex;align-items:center;}',
+        '.har-chip-p .har-av{margin:0 .45em 0 -.55em;}',
         '.har-pill{display:inline-block;font-size:.72em;font-weight:600;padding:.2em .65em;border-radius:1em;background:rgba(255,255,255,.12);}',
         '.har-st-ok{background:rgba(34,160,90,.85);}',
         '.har-st-bad{background:rgba(220,70,60,.85);}',
@@ -267,6 +280,10 @@
         '.har-cprog{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:1.2em .45em .4em;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.85));color:#fff;font-size:.7em;font-weight:600;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6);}',
         '.har-cprog .har-bar{height:.4em;margin-top:.3em;}',
         '.har-dmeta{display:flex;flex-wrap:wrap;align-items:center;margin:.1em 0 .9em;font-size:.92em;}',
+        '.har-askedby{font-size:.92em;margin:.55em 0 0;text-align:left;}',
+        '.har-askedby-pill{display:inline-flex;align-items:center;max-width:100%;box-sizing:border-box;padding:.3em .9em .3em .3em;border-radius:2em;background:rgba(255,255,255,.1);vertical-align:middle;}',
+        '.har-askedby-text{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+        '.har-askedby-when{opacity:.6;}',
         '.har-dmeta > *{margin:0 1.2em .4em 0;}',
         '.har-dprog{min-width:14em;max-width:24em;flex:0 1 20em;}',
         '.har-dprog .har-dl-line{margin-top:0;}',
@@ -300,6 +317,9 @@
         '.har-col-head .har-btn{margin:0;}',
         '.har-wl-x{display:block;margin:.2em auto 0;font-size:.8em;}',
         '.har-home-card .har-pill{display:inline-block;margin-top:.25em;}',
+        '.har-home-card.har-plain{text-align:center;}',
+        '.har-home-card.har-plain .har-title{font-size:1em;color:#fff;line-height:1.35;margin:.6em 0 0;}',
+        '.har-year{font-size:.86em;line-height:1.35;color:#fff;opacity:1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
         '@media (max-width:600px){.har-report{width:100%;}}',
         /* ---- Touch: comfortable targets (about 44px) and no text under 12px ---- */
         '@media (max-width:600px),(hover:none) and (pointer:coarse){',
@@ -434,10 +454,10 @@
         'Download season': 'Télécharger la saison', 'Download': 'Télécharger', 'No episodes to download in this season.': 'Aucun épisode à télécharger dans cette saison.',
         'Each episode is saved as its own file. If your browser asks to download several files, choose Allow.': 'Chaque épisode est enregistré dans son propre fichier. Si votre navigateur demande à télécharger plusieurs fichiers, choisissez Autoriser.',
         'Requests': 'Demandes', 'Downloads': 'Téléchargements', 'Calendar': 'Calendrier', 'Refresh': 'Actualiser',
-        'Mine': 'Les miennes', 'Everyone': 'Tout le monde', 'All': 'Tout', 'Waiting': 'En attente', 'In progress': 'En cours',
+        'Mine': 'Les miennes', 'Everyone': 'Tout le monde', 'You': 'Vous', 'you': 'vous', 'All': 'Tout', 'Waiting': 'En attente', 'In progress': 'En cours',
         'Ready': 'Prêt', 'Turned down': 'Refusé', 'Loading…': 'Chargement…', 'Close': 'Fermer', 'Cancel': 'Annuler',
         'Approve': 'Valider', 'Turn down': 'Refuser', 'Remove': 'Retirer', 'Request': 'Demander', 'Request…': 'Demander…',
-        'Requested': 'Demandé', 'Requested ✓': 'Demandé ✓', 'Sending…': 'Envoi…', 'Searching…': 'Recherche…', 'Seasons…': 'Saisons…',
+        'Requested': 'Demandé', 'Requested ✓': 'Demandé ✓', 'Requested by': 'Demandé par', 'Requested by you': 'Demandé par vous', 'Asked by': 'Demandé par', 'Sending…': 'Envoi…', 'Searching…': 'Recherche…', 'Seasons…': 'Saisons…',
         'Open': 'Ouvrir', 'Back': 'Retour', 'Done': 'Terminé', 'Failed': 'Échec', 'Pause': 'Pause', 'Resume': 'Reprendre',
         'Reopen': 'Rouvrir', 'Reopened.': 'Rouvert.', 'Fixed': 'Résolu', 'Clear': 'Effacer', 'Select': 'Sélectionnez', 'Tap': 'Touchez', 'Click': 'Cliquez',
         'Movie': 'Film', 'Movies': 'Films', 'Show': 'Série', 'Shows': 'Séries', 'Series': 'Séries', 'People': 'Personnes', 'Cast': 'Distribution',
@@ -508,7 +528,12 @@
         [/^(\d+) min ago$/, 'il y a $1 min'],
         [/^(\d+) h ago$/, 'il y a $1 h'],
         [/^(\d+) days ago$/, 'il y a $1 jours'],
+        [/^Asked (.+) by$/, function (m, w) { return 'Demandé ' + T(w) + ' par'; }],
         [/^Asked (.+)$/, function (m, w) { return 'Demandé ' + T(w); }],
+        [/^Requested by (.+)$/, function (m, w) { return 'Demandé par ' + T(w); }],
+        [/^and (\d+) others?$/, function (m, n) { return 'et ' + n + (n === '1' ? ' autre' : ' autres'); }],
+        [/^(\d+) of (\d+)$/, '$1 sur $2'],
+        [/^· (.+)$/, function (m, w) { return '· ' + T(w); }],
         [/^Reported (.+)$/, function (m, w) { return 'Signalé ' + T(w); }],
         [/^by (.+)$/, 'par $1'],
         [/^Season (\d+)$/, 'Saison $1'],
@@ -1338,10 +1363,16 @@
         b.appendChild(el('div', 'har-rq-meta', meta.join(' · ')));
         b.appendChild(el('span', 'har-pill ' + st.cls, st.text));
         if (r.download && r.download.phase === 'downloading') b.appendChild(bar(r.download.progress));
-        var who = [];
-        if (r.askedAt) who.push('Asked ' + ago(r.askedAt));
-        if (view.data && view.data.scope === 'all' && r.askedBy) who.push('by ' + r.askedBy);
-        if (who.length) b.appendChild(el('div', 'har-rq-who', who.join(' ')));
+        var people = view.data && view.data.scope === 'all' ? r.askedByPeople || [] : [];
+        if (people.length) {
+            // Avatar(s), then "Asked 16 h ago by **Sonja**".
+            var line = el('div', 'har-rq-who har-who-people');
+            line.appendChild(avatarStack(people, 2.1));
+            var txt = el('span', 'har-askedby-text', 'Asked ' + (r.askedAt ? ago(r.askedAt) + ' ' : '') + 'by ');
+            peopleText(txt, people);
+            line.appendChild(txt);
+            b.appendChild(line);
+        } else if (r.askedAt) b.appendChild(el('div', 'har-rq-who', 'Asked ' + ago(r.askedAt)));
         if (r.reason) b.appendChild(el('div', 'har-reason', 'Reason: ' + r.reason));
         main.appendChild(b);
         main.setAttribute('aria-label', (r.name || 'Unknown') + ', ' + st.text);
@@ -1401,7 +1432,7 @@
         var showDl = dlMode || !(info && info.downloadsTab);
         head.appendChild(el('h2', null, dlMode ? 'Downloads' : 'Requests'));
         var tools = el('div', 'har-act-tools');
-        if (d && d.isAdmin) {
+        if (d && (d.isAdmin || d.canSeeEveryone)) {
             var seg = el('div', 'har-seg');
             [['mine', 'Mine'], ['all', 'Everyone']].forEach(function (o) {
                 var s = el('button', 'har-chip' + (view.scope === o[0] ? ' har-on' : ''), o[1]);
@@ -1465,8 +1496,14 @@
         // Requests
         var s2 = el('section', 'har-act-sec');
         s2.appendChild(el('h3', null, d.scope === 'all' ? 'All requests' : 'My requests'));
-        var counts = { all: d.requests.length, waiting: 0, progress: 0, ready: 0, declined: 0 };
-        d.requests.forEach(function (r) { counts[requestStatus(r).group]++; });
+        var people = requestPeople(d.requests);
+        if (view.person && !people.some(function (p) { return personKey(p) === view.person; })) view.person = null;
+        var reqs = !view.person ? d.requests : d.requests.filter(function (r) {
+            return (r.askedByPeople || []).some(function (p) { return personKey(p) === view.person; });
+        });
+        var counts = { all: reqs.length, waiting: 0, progress: 0, ready: 0, declined: 0 };
+        reqs.forEach(function (r) { counts[requestStatus(r).group]++; });
+        if (people.length > 1) s2.appendChild(personChips(view, people));
         var chips = el('div', 'har-chips har-filter');
         FILTERS.forEach(function (f) {
             if (f[0] !== 'all' && !counts[f[0]]) return;
@@ -1475,9 +1512,9 @@
             c.onclick = function () { view.filter = f[0]; renderView(view); };
             chips.appendChild(c);
         });
-        if (d.requests.length) s2.appendChild(chips);
-        var list = d.requests.filter(function (r) { return view.filter === 'all' || requestStatus(r).group === view.filter; });
-        if (!counts[view.filter] && view.filter !== 'all') { view.filter = 'all'; list = d.requests; }
+        if (reqs.length) s2.appendChild(chips);
+        var list = reqs.filter(function (r) { return view.filter === 'all' || requestStatus(r).group === view.filter; });
+        if (!counts[view.filter] && view.filter !== 'all') { view.filter = 'all'; list = reqs; }
         if (list.length) {
             var g3 = el('div', 'har-rq-grid');
             list.forEach(function (r) { g3.appendChild(requestCard(r, view)); });
@@ -1490,6 +1527,23 @@
         if (pb && !pbFirst) root.appendChild(pb);
         var ws = watchSection(view);
         if (ws) root.appendChild(ws);
+    }
+
+    // "Everyone" plus one chip per person the server showed; filters the request grid to that person.
+    function personChips(view, people) {
+        var row = el('div', 'har-chips har-filter');
+        [null].concat(people).forEach(function (p) {
+            var k = p ? personKey(p) : null;
+            var on = (view.person || null) === k;
+            var c = el('button', 'har-chip har-chip-p' + (on ? ' har-on' : ''));
+            c.type = 'button';
+            c.setAttribute('aria-pressed', on ? 'true' : 'false');
+            if (p) c.appendChild(personAvatar(p, 1.4));
+            c.appendChild(document.createTextNode(!p ? 'Everyone' : personName(p) === 'you' ? 'You' : p.name));
+            c.onclick = function () { view.person = k; renderView(view); };
+            row.appendChild(c);
+        });
+        return row;
     }
 
     function watchSection(view) {
@@ -1532,6 +1586,7 @@
             view.error = null;
             view.data = d;
             view.scope = d.scope;
+            if (d.scope === 'mine') view.person = null;
             // Keep the remote's place: re-focus the same control after redrawing.
             var a = document.activeElement;
             var hadFocus = a && view.root.contains(a);
@@ -1553,7 +1608,7 @@
         var root = el('div', 'har-act');
         container.appendChild(root);
         // No scope at first: the server picks (everyone for admins, own requests for members).
-        var view = { root: root, mode: mode || 'requests', scope: '', filter: 'all', data: null, lastLoad: 0, loading: false };
+        var view = { root: root, mode: mode || 'requests', scope: '', filter: 'all', person: null, data: null, lastLoad: 0, loading: false };
         views.push(view);
         renderView(view);
         loadView(view, true);
@@ -3208,6 +3263,109 @@
         });
     }
 
+    // A round Jellyfin profile picture; the person's initials in a filled circle when there is none.
+    function personAvatar(person, size) {
+        var name = (person && person.name) || '';
+        var box = el('span', 'har-av');
+        box.style.width = box.style.height = size + 'em';
+        box.setAttribute('aria-hidden', 'true');
+        function initials() {
+            box.textContent = '';
+            var parts = name.split(/[\s._-]+/).filter(Boolean);
+            var i = el('span', 'har-av-i', (parts.length > 1 ? parts[0].charAt(0) + parts[1].charAt(0) : (parts[0] || '?').charAt(0)).toUpperCase());
+            i.style.fontSize = (size * 0.42) + 'em';
+            box.appendChild(i);
+        }
+        if (person && person.id) {
+            var img = el('img');
+            img.alt = '';
+            img.onerror = initials;
+            img.src = api().getUrl('Users/' + person.id + '/Images/Primary', { maxHeight: 90, quality: 90 });
+            box.appendChild(img);
+        } else {
+            initials();
+        }
+        return box;
+    }
+
+    // Up to three overlapping avatars.
+    function avatarStack(people, size) {
+        var s = el('span', 'har-avs');
+        people.slice(0, 3).forEach(function (p) { s.appendChild(personAvatar(p, size)); });
+        return s;
+    }
+
+    // "**you**", "**Sonja**" or "**Sonja** and 2 others" (the server puts the viewer first).
+    function personName(p) {
+        var me = String(api().getCurrentUserId() || '').replace(/-/g, '').toLowerCase();
+        return p.mine || (p.id && p.id.toLowerCase() === me) ? 'you' : p.name;
+    }
+
+    // One key per person: the Jellyfin user id, else the name.
+    function personKey(p) {
+        return p.id ? String(p.id).toLowerCase() : 'n:' + String(p.name || '').toLowerCase();
+    }
+
+    // Everyone who asked for one of these requests, the busiest first.
+    function requestPeople(requests) {
+        var seen = {};
+        var list = [];
+        requests.forEach(function (r) {
+            (r.askedByPeople || []).forEach(function (p) {
+                var k = personKey(p);
+                if (!seen[k]) list.push(seen[k] = { p: p, n: 0 });
+                seen[k].n++;
+            });
+        });
+        return list.sort(function (a, b) { return b.n - a.n; }).map(function (x) { return x.p; });
+    }
+
+    function peopleText(node, people) {
+        node.appendChild(el('b', null, personName(people[0])));
+        var n = people.length - 1;
+        if (n > 0) node.appendChild(document.createTextNode(' and ' + n + (n === 1 ? ' other' : ' others')));
+    }
+
+    // "Requested by sonja and 1 other · 15 h ago" (also the cache key for the details row).
+    function askedLine(r) {
+        if (!r || !r.asked || !r.people || !r.people.length) return '';
+        var n = r.people.length - 1;
+        var when = ago(r.askedAt);
+        return 'Requested by ' + personName(r.people[0]) + (n > 0 ? ' and ' + n + (n === 1 ? ' other' : ' others') : '') + (when ? ' · ' + when : '');
+    }
+
+    // A pill with avatar(s) and "Requested by **sonja** · 15 h ago" right under the buttons, visible without opening More details.
+    function placeAsked(page, r) {
+        var text = askedLine(r);
+        var row = page.querySelector('.mainDetailButtons');
+        var box = page.querySelector('.har-askedby');
+        if (!text) {
+            if (box) box.remove();
+            return;
+        }
+
+        if (!box) {
+            box = el('div', 'har-askedby');
+        }
+
+        if (box.getAttribute('data-k') !== text) {
+            box.setAttribute('data-k', text);
+            box.textContent = '';
+            var pill = el('span', 'har-askedby-pill');
+            pill.appendChild(avatarStack(r.people, 1.9));
+            var t = el('span', 'har-askedby-text', 'Requested by ');
+            peopleText(t, r.people);
+            var when = ago(r.askedAt);
+            if (when) t.appendChild(el('span', 'har-askedby-when', ' · ' + when));
+            pill.appendChild(t);
+            box.appendChild(pill);
+        }
+
+        // Follow the buttons' alignment when a theme centres them.
+        try { box.style.textAlign = /center/.test(window.getComputedStyle(row).justifyContent) ? 'center' : ''; } catch (x) { /* keep left */ }
+        if (row && row.parentNode && box.previousSibling !== row) row.parentNode.insertBefore(box, row.nextSibling);
+    }
+
     function tickDetailsExtras() {
         if (!info) return;
         var id = detailsId();
@@ -3217,9 +3375,16 @@
         var anchor = page.querySelector('.itemMiscInfo-primary');
         if (!anchor || !anchor.parentNode) return;
         itemInfo(id).then(function (it) {
+            if (!info.showEveryoneRequests || !it || !it.kind) return [it, null];
+            return cached('asked:' + id + ':' + api().getCurrentUserId(), 60000, function () {
+                return request('GET', 'HolyArrsRequests/ItemRequest?itemId=' + id);
+            }).then(function (r) { return [it, r]; }, function () { return [it, null]; });
+        }).then(function (res) {
+            var it = res[0];
             if (detailsId() !== id) return;
             if (it && it.type === 'Person') { if (it.tmdb) placePersonRows(page, id, it); return; }
             placeDetailButtons(page, id, it);
+            placeAsked(page, res[1]);
             var link = it && it.tmdb && it.kind && info.holyArrsWebUrl ? info.holyArrsWebUrl + '/title/' + it.kind + '/' + encodeURIComponent(it.tmdb) : null;
             var p = it && info.posterProgress ? prog.map[(it.progressId || '').replace(/-/g, '')] : null;
             var key = id + '|' + (link || '') + '|' + (p ? progText(p) + pct(p.progress) : '');
@@ -3385,22 +3550,71 @@
     /* ---------- Home page: "Coming to your library" and "Your watchlist" ---------- */
 
     var HOME_ID = 'holyarrs-home-rows';
+    var PEOPLE_ID = 'holyarrs-people-rows';
 
-    function homeRequestCard(q) {
+    function homeRequestCard(q, plain) {
         var st = requestStatus(q);
-        var c = el('div', 'har-card har-home-card');
+        var c = el('div', 'har-card har-home-card' + (plain ? ' har-plain' : ''));
         var p = el('button', 'har-poster');
         p.type = 'button';
         p.title = q.name || '';
         p.setAttribute('aria-label', (q.name || 'Unknown') + ', ' + st.text);
         if (q.poster) { var img = el('img'); img.loading = 'lazy'; img.alt = ''; img.src = q.poster; p.appendChild(img); }
         else p.appendChild(el('div', 'har-noimg', q.name || ''));
-        p.onclick = function () { openTitle({ kind: q.kind, tmdbId: q.tmdbId, name: q.name, year: q.year, poster: q.poster, status: 'requested' }, p); };
+        // Titles that are already in the library open in Jellyfin itself.
+        p.onclick = plain && q.jellyfinId ? function () { openInJellyfin(q.jellyfinId); }
+            : function () { openTitle({ kind: q.kind, tmdbId: q.tmdbId, name: q.name, year: q.year, poster: q.poster, status: 'requested' }, p); };
         c.appendChild(p);
         c.appendChild(el('div', 'har-title', q.name || 'Unknown'));
+        // The "Requested by …" rows only list titles that are already on the server, so they carry no status pill.
+        if (plain) {
+            if (q.year) c.appendChild(el('div', 'har-year', String(q.year)));
+            return c;
+        }
         c.appendChild(el('span', 'har-pill ' + st.cls, st.text));
         if (q.download && q.download.phase === 'downloading') c.appendChild(bar(q.download.progress));
         return c;
+    }
+
+    function homeRow(items, plain) {
+        var row = el('div', 'har-row focuscontainer-x');
+        items.forEach(function (q) { row.appendChild(homeRequestCard(q, plain)); });
+        return row;
+    }
+
+    function askedTime(q) { return Date.parse(q.askedAt) || 0; }
+
+    // Requests grouped by the first person who asked (null: nobody known), newest first in each group;
+    // the busiest people first, then the most recent, the unknown group last.
+    function byRequester(requests) {
+        var groups = {};
+        var list = [];
+        requests.forEach(function (q) {
+            var p = (q.askedByPeople || [])[0] || null;
+            var k = p ? personKey(p) : '';
+            if (!groups[k]) list.push(groups[k] = { key: k, person: p, items: [] });
+            groups[k].items.push(q);
+        });
+        list.forEach(function (g) { g.items.sort(function (a, b) { return askedTime(b) - askedTime(a); }); });
+        return list.sort(function (a, b) {
+            return (!a.person - !b.person) || (b.items.length - a.items.length) || (askedTime(b.items[0]) - askedTime(a.items[0]));
+        });
+    }
+
+    // "(avatar) Requested by **Sonja**" and, when cut off, "20 of 34" on the right.
+    function personHomeRow(g) {
+        var sec = el('div', 'har-sec');
+        var h = el('h2', 'har-person-h');
+        if (g.person) {
+            h.appendChild(personAvatar(g.person, 1.5));
+            var t = el('span', null, 'Requested by ');
+            t.appendChild(el('b', null, personName(g.person)));
+            h.appendChild(t);
+        } else h.appendChild(el('span', null, 'Requested'));
+        if (g.items.length > 20) h.appendChild(el('span', 'har-person-n', '20 of ' + g.items.length));
+        sec.appendChild(h);
+        sec.appendChild(homeRow(g.items.slice(0, 20), true));
+        return sec;
     }
 
     function tickHome() {
@@ -3413,28 +3627,37 @@
         if (have && Date.now() - (state.homeAt || 0) < (busy ? 15000 : 60000)) return;
         state.homeLoading = true;
         state.homeAt = Date.now();
+        var showEveryone = info.showEveryoneRequests === true;
         Promise.all([
-            request('GET', 'HolyArrsRequests/Activity?scope=mine').catch(function () { return null; }),
+            request('GET', showEveryone ? 'HolyArrsRequests/Activity' : 'HolyArrsRequests/Activity?scope=mine').catch(function () { return null; }),
             request('GET', 'HolyArrsRequests/Watchlist').catch(function () { return null; })
         ]).then(function (r) {
             state.homeLoading = false;
             var pg = visible(document.querySelectorAll('#indexPage'));
             var h = pg && visible(pg.querySelectorAll('.homeSectionsContainer'));
             if (!h || !r[0]) return;
-            var coming = (r[0].requests || []).filter(function (q) { return q.state !== 'available' && q.state !== 'turned_down'; }).slice(0, 20);
+            // The server decides whose requests this user may see; turned-down ones stay off the home page.
+            var all = (r[0].requests || []).filter(function (q) { return q.state !== 'turned_down'; });
+            // Per-person rows only appear when the admin enabled ShowEveryoneRequests.
+            var groups = showEveryone
+                ? byRequester(all.filter(function (q) { return q.state === 'available' && q.jellyfinId; })).slice(0, 5)
+                : [];
+            var coming = all.filter(function (q) {
+                return q.state !== 'available' && (!showEveryone || (q.askedByPeople || []).some(function (p) { return p.mine; }));
+            }).slice(0, 20);
             var watch = ((r[1] && r[1].items) || []).filter(function (w) { return w.status !== 'available'; });
-            var key = JSON.stringify([coming.map(function (q) { return q.kind + q.tmdbId + requestStatus(q).text; }), watch.map(function (w) { return w.kind + w.tmdbId + w.status + w.sub; })]);
+            function qk(q) { return q.kind + q.tmdbId + requestStatus(q).text; }
+            var key = JSON.stringify([showEveryone ? 1 : 0, groups.map(function (g) { return [g.key, g.items.length, g.items.slice(0, 20).map(qk)]; }),
+                coming.map(qk), watch.map(function (w) { return w.kind + w.tmdbId + w.status + w.sub; })]);
             var old = h.querySelector('#' + HOME_ID);
             if (old && old.dataset.key === key) return;
-            var nb = el('div');
+            var nb = el('div', 'har-home'); // the class is what gets it translated
             nb.id = HOME_ID;
             nb.dataset.key = key;
-            nb.dataset.busy = coming.some(function (q) { return q.download; }) ? '1' : '0';
+            nb.dataset.busy = (showEveryone ? all : coming).some(function (q) { return q.download; }) ? '1' : '0';
             if (coming.length) {
                 var s1 = rowSection(null, 'Coming to your library', null);
-                var row = el('div', 'har-row focuscontainer-x');
-                coming.forEach(function (q) { row.appendChild(homeRequestCard(q)); });
-                s1.appendChild(row);
+                s1.appendChild(homeRow(coming));
                 nb.appendChild(s1);
             }
             if (watch.length) {
@@ -3444,6 +3667,15 @@
             }
             if (old) old.replaceWith(nb);
             else h.insertBefore(nb, h.children[1] || null);
+            // The rows per person go last, under Jellyfin's own.
+            var pb = h.querySelector('#' + PEOPLE_ID);
+            if (pb) pb.remove();
+            if (groups.length) {
+                pb = el('div', 'har-home');
+                pb.id = PEOPLE_ID;
+                groups.forEach(function (g) { pb.appendChild(personHomeRow(g)); });
+                h.appendChild(pb);
+            }
         }).catch(function () { state.homeLoading = false; });
     }
 

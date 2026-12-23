@@ -301,6 +301,12 @@ public partial class HolyArrsRequestsController
                 continue;
             }
 
+            // Members on one HolyArrs never see held requests bound for the other server.
+            if (!isAdmin && !mine && !string.Equals(TargetFor(h.User).Key, Target.Key, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             var b = h.Body;
             var waiting = h.State == "waiting";
             rows.Add(new
@@ -321,11 +327,12 @@ public partial class HolyArrsRequestsController
                 askedAt = h.At.ToString("o"),
                 availableAt = (string?)null,
                 askedBy = h.User,
+                askedByPeople = new[] { new { id = h.UserId, name = h.User, mine } },
                 jellyfinId = b.Kind is "movie" or "show" && b.TmdbId is not null ? FindJellyfinItem(b.Kind, b.TmdbId, user) : null,
                 download = (object?)null,
                 canCancel = isAdmin || (mine && waiting),
                 canDecide = isAdmin && waiting,
-                reason = waiting ? null : h.Reason
+                reason = waiting || !(isAdmin || mine) ? null : h.Reason
             });
         }
 
@@ -367,10 +374,14 @@ public partial class HolyArrsRequestsController
         return reports;
     }
 
-    /// <summary>Adds user ids to requests and reports made before 1.14, so they stay with the person after a rename.</summary>
+    /// <summary>Adds what older requests and reports lack: the user id, so they stay with the person after a rename, and which HolyArrs they went to.</summary>
     internal static async Task AddUserIds()
     {
-        await ChangeLog(log => log.ForEach(e => e.UserId ??= UserNames.IdOf(e.User))).ConfigureAwait(false);
+        await ChangeLog(log => log.ForEach(e =>
+        {
+            e.UserId ??= UserNames.IdOf(e.User);
+            e.Server ??= TargetFor(UserNames.NameOf(e.UserId, e.User)).Key;
+        })).ConfigureAwait(false);
         await UpdateStore<List<ReportEntry>>(ReportsPath, list => list.ForEach(r => r.UserId ??= UserNames.IdOf(r.User))).ConfigureAwait(false);
     }
 

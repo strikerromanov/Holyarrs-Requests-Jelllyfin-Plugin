@@ -455,7 +455,7 @@ public partial class HolyArrsRequestsController : ControllerBase
         }
 
         _logger.LogInformation("{User} requested {Name} tmdb:{Id} ({What}) in HolyArrs", userName, body.Name, body.TmdbId, what);
-        await AppendLog(userName, body, what).ConfigureAwait(false);
+        await AppendLog(userName, body, what, Target.Key).ConfigureAwait(false);
         return Ok(new { ok = true, state = Str(ParseOrNull(text)?["ask"]?["state_label"]) ?? "Requested" });
     }
 
@@ -539,7 +539,7 @@ public partial class HolyArrsRequestsController : ControllerBase
         }
 
         _logger.LogInformation("{User} added {Name} tmdb:{Id} ({What}) to HolyArrs", user.Username, body.Name, body.TmdbId, what);
-        await AppendLog(user.Username, body, what).ConfigureAwait(false);
+        await AppendLog(user.Username, body, what, Target.Key).ConfigureAwait(false);
         return Ok(new { ok = true, state = "Added" });
     }
 
@@ -804,9 +804,12 @@ public partial class HolyArrsRequestsController : ControllerBase
         }
     }
 
-    private static Task AppendLog(string user, AskBody body, string what) => ChangeLog(entries =>
+    // The HolyArrs a request went to. Requests made before 1.15 don't say; they went to the person's own one.
+    private static string LogServer(LogEntry e) => string.IsNullOrWhiteSpace(e.Server) ? TargetFor(e.User).Key : e.Server;
+
+    private static Task AppendLog(string user, AskBody body, string what, string server) => ChangeLog(entries =>
     {
-        entries.Add(new LogEntry { User = user, UserId = UserNames.IdOf(user), Kind = body.Kind!, TmdbId = body.TmdbId!, Name = body.Name, Poster = body.Poster, What = what, SeasonCount = body.SeasonCount, At = DateTime.UtcNow });
+        entries.Add(new LogEntry { User = user, UserId = UserNames.IdOf(user), Kind = body.Kind!, TmdbId = body.TmdbId!, Name = body.Name, Poster = body.Poster, What = what, SeasonCount = body.SeasonCount, At = DateTime.UtcNow, Server = server });
         if (entries.Count > 2000)
         {
             entries.RemoveRange(0, entries.Count - 2000);
@@ -936,5 +939,8 @@ public partial class HolyArrsRequestsController : ControllerBase
         public string? What { get; set; }
 
         public DateTime At { get; set; }
+
+        /// <summary>Which HolyArrs it went to: "main" or "second".</summary>
+        public string? Server { get; set; }
     }
 }

@@ -70,7 +70,7 @@ public partial class HolyArrsRequestsController
             // Main keeps its old state keys ("ask:12"); others get their own ("ask@second:12") so ids never collide.
             static string Prefix(HolyArrsTarget t, string what) => t.Key == "main" ? what + ":" : what + "@" + t.Key + ":";
 
-            var askers = log.GroupBy(e => TargetFor(e.User).Key + "|" + e.Kind + ":" + e.TmdbId)
+            var askers = log.GroupBy(e => LogServer(e) + "|" + e.Kind + ":" + e.TmdbId)
                 .ToDictionary(g => g.Key, g => g.Select(e => e.User).Distinct(StringComparer.OrdinalIgnoreCase).ToList(), StringComparer.Ordinal);
 
             // Every thing worth a message, with its current state.

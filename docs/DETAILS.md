@@ -37,6 +37,7 @@ Everything the plugin does, how it behaves, and its API. For installing and sett
   - **Requests:** every request and where it is: *Waiting for approval*, *Approved · looking for a release*, *Downloading 42%*, *Ready to watch* or *Turned down*. Filter by status, and open a title in Jellyfin or pick more seasons.
   - **Problem reports:** admins see every report and can mark it fixed, with an optional reply to the person who reported it, or reopen it. Members see the reports they sent.
   - **Members** see what they requested through Jellyfin and can cancel a request that's still waiting. **Admins** can also see everyone's requests, approve or turn down waiting ones, and remove requests.
+- **Who requested it** (off by default): lets everyone see who asked for what, with names and profile pictures: in the Requests tab (with a filter per person), under the buttons on title pages, and as rows on the home page. Why someone was turned down stays between them and the admins. People on a second HolyArrs only see each other. By [MusicVI](https://github.com/MusicVI).
 - **Calendar tab:** a **Calendar** tab next to Requests, with upcoming episodes and movie release dates (in cinemas, digital, on disc) for everything HolyArrs keeps:
   - Grouped by day, for the next 45 days. *Past 2 weeks* shows what aired recently, with *In library* or *Not here yet*.
   - Filter by shows or movies. Episodes with an exact air time show it in your own time zone.
@@ -99,6 +100,7 @@ Every endpoint needs a signed-in Jellyfin user, except `ClientScript`. `Activity
 | `POST /HolyArrsRequests/Ask` | `{kind, tmdbId, seasons?, futureOnly?, quality?, libraryFolderId?, pickRulesId?}` |
 | `GET /HolyArrsRequests/MyRequests` | The signed-in user's recent requests made through the plugin |
 | `GET /HolyArrsRequests/Activity?scope=mine\|all` | Downloads and requests for the Requests tab. `all` is for admins only |
+| `GET /HolyArrsRequests/ItemRequest?itemId=` | Who asked for a Jellyfin title, and when |
 | `POST /HolyArrsRequests/Requests/{id}/Cancel` | Cancel a request: members while it waits, admins any request not yet in the library |
 | `POST /HolyArrsRequests/Requests/{id}/Decide?approve=true\|false&reason=` | Admins: approve or turn down a request waiting in HolyArrs, with an optional reason |
 | `POST /HolyArrsRequests/Held/{id}/Decide?approve=true\|false&reason=` | Admins: approve (send to HolyArrs) or turn down a request waiting in Jellyfin, with an optional reason |
