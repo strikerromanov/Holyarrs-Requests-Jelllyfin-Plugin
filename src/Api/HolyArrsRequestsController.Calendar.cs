@@ -29,10 +29,19 @@ public partial class HolyArrsRequestsController
             waitingForAdmin = isAdmin ? await WaitingCount().ConfigureAwait(false) : 0,
             posterProgress = cfg.ShowPosterProgress,
             downloadsTab = cfg.ShowDownloadsTab,
+            seasonDownload = MayUseSeasonDownload(CurrentUser()?.Username),
             language = cfg.Language is "en" or "fr" ? cfg.Language : null,
             // Only admins get a link into HolyArrs; members can't sign in there anyway.
             holyArrsWebUrl = isAdmin && cfg.ShowAdminLink && !string.IsNullOrWhiteSpace(web) ? web.TrimEnd('/') : null
         });
+    }
+
+    /// <summary>Who sees the "Download season" button. Jellyfin itself still checks every download.</summary>
+    private static bool MayUseSeasonDownload(string? userName)
+    {
+        var names = (Plugin.Instance!.Configuration.SeasonDownloadUsers ?? string.Empty)
+            .Split(new[] { ',', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return names.Contains("*") || (userName is not null && names.Contains(userName, StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>Upcoming (and recent) episodes and movie release dates of titles HolyArrs keeps.</summary>

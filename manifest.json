@@ -9,6 +9,14 @@
     "imageUrl": "",
     "versions": [
       {
+        "version": "1.13.0.0",
+        "changelog": "A Download season button on show and season pages, for the people you name in the settings (blank: nobody). It lists the episodes with their sizes and saves the ones you tick to your device, one file each, through Jellyfin's own downloads. Works in browsers; hidden in the TV layout.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/strikerromanov/Holyarrs-Requests-Jelllyfin-Plugin/releases/download/v1.13.0.0/holyarrs-requests_1.13.0.0.zip",
+        "checksum": "d8325388716bcd786a5c3fa91fab9bd5",
+        "timestamp": "2026-12-23T13:19:50Z"
+      },
+      {
         "version": "1.12.0.0",
         "changelog": "Downloads tab with live speed and time left for your requests. A HolyArrs channel so Android TV, Roku and Swiftfin can browse, request and follow downloads. Screens in French for people whose Jellyfin is in French (or one language for everyone). Each can be turned off in the settings.",
         "targetAbi": "12.0.0.0",

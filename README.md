@@ -30,6 +30,7 @@ The plugin adds to the Jellyfin web app:
   - Weekly limits for movies and shows. The request window shows what's left, for example *2 of 3 movie requests left this week*.
   - Admins can always request, never wait for approval and have no limits.
 - **Downloads tab:** live progress, speed and time left for each of your requests while it downloads, refreshed every 3 seconds, plus what finished in the last 2 days. Admins can switch to everyone's downloads. It can be turned off; then downloads show in the Requests tab instead.
+- **Download season:** a button on show and season pages, for the people named in the settings. It lists the episodes with their sizes and saves the ones you tick to your device, one file each. It uses Jellyfin's own downloads, so people also need Jellyfin's download permission.
 - **Requests tab:** a **Requests** tab on the Home page, next to Home and Favorites:
   - **Downloading now:** live progress, speed and time left for each download in HolyArrs. It refreshes every 5 seconds while something downloads. Stalled and failed downloads say why.
   - **Finished in the last 2 days:** completed and failed downloads.
@@ -74,7 +75,7 @@ The HolyArrs API key stays on the Jellyfin server. Browsers only talk to Jellyfi
 
 ### By hand
 
-Download the zip from [Releases](https://github.com/strikerromanov/Holyarrs-Requests-Jelllyfin-Plugin/releases), unzip it into `<jellyfin config>/plugins/HolyArrs Requests_1.12.0.0/`, and restart Jellyfin.
+Download the zip from [Releases](https://github.com/strikerromanov/Holyarrs-Requests-Jelllyfin-Plugin/releases), unzip it into `<jellyfin config>/plugins/HolyArrs Requests_1.13.0.0/`, and restart Jellyfin.
 
 ## Set up
 
@@ -86,6 +87,7 @@ Download the zip from [Releases](https://github.com/strikerromanov/Holyarrs-Requ
    - **Rules for each person**, for anyone who needs different rules. Untick *Use the rules above* under their name.
    - **HolyArrs address in a browser** (optional), for the admins' *Manage in HolyArrs* link. Leave it blank if browsers use the same address as the server.
    - **Second HolyArrs** (optional), for example a French one: its address, API key and the Jellyfin user names who should use it. Their searches, requests, download progress, problem reports and notifications go to the second HolyArrs; everyone else keeps the main one. Each HolyArrs keeps its own caches, so title ids never mix.
+   - **Who gets a "Download season" button** (optional): Jellyfin user names, `*` for everyone, blank for nobody.
    - **Streaming country** (optional), for *Where to watch* and browsing by service. Blank uses Jellyfin's metadata country.
    - **MDBList API key** (optional), for IMDb, Rotten Tomatoes, Metacritic, Letterboxd and Trakt scores. Get a free key at mdblist.com under Preferences → API.
    - **Notifications** (optional): a Discord webhook, an ntfy topic (with `{user}` for one topic per person) and token, or any webhook address. *Save and send a test message* checks them.

@@ -274,6 +274,12 @@
         '.har-hlink:hover{text-decoration:underline;}',
         '.har-hlink:focus{outline:none;}',
         '.har-hlink:focus-visible,.layout-tv .har-hlink:focus{box-shadow:0 0 0 .15em #fff;}',
+        /* Download season */
+        '.har-sd-list{margin:.6em 0 .8em;max-height:45vh;overflow:auto;}',
+        '.har-sd-ep{display:flex;align-items:center;padding:.5em .2em;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer;font-size:.92em;}',
+        '.har-sd-ep input{flex:0 0 auto;width:1.15em;height:1.15em;margin:0 .8em 0 0;accent-color:' + BLUE + ';}',
+        '.har-sd-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+        '.har-sd-size{flex:0 0 auto;opacity:.65;margin-left:.8em;}',
         /* Report a problem */
         '.har-report{display:block;width:32em;}',
         '.har-report h3{font-size:1.35em;font-weight:700;margin:0 2em .2em 0;}',
@@ -369,6 +375,8 @@
        Screens are written in English; text inside the plugin's own elements is swapped for French
        as it appears, so every view is covered without touching each one. */
     var FR = {
+        'Download season': 'Télécharger la saison', 'Download': 'Télécharger', 'No episodes to download in this season.': 'Aucun épisode à télécharger dans cette saison.',
+        'Each episode is saved as its own file. If your browser asks to download several files, choose Allow.': 'Chaque épisode est enregistré dans son propre fichier. Si votre navigateur demande à télécharger plusieurs fichiers, choisissez Autoriser.',
         'Requests': 'Demandes', 'Downloads': 'Téléchargements', 'Calendar': 'Calendrier', 'Refresh': 'Actualiser',
         'Mine': 'Les miennes', 'Everyone': 'Tout le monde', 'All': 'Tout', 'Waiting': 'En attente', 'In progress': 'En cours',
         'Ready': 'Prêt', 'Turned down': 'Refusé', 'Loading…': 'Chargement…', 'Close': 'Fermer', 'Cancel': 'Annuler',
@@ -433,6 +441,8 @@
 
     // Messages with names and numbers in them.
     var FR_RX = [
+        [/^Download (\d+) episodes?(?: \((.+) (GB|MB)\))?$/, function (m, n, s, u) { return 'Télécharger ' + n + (n === '1' ? ' épisode' : ' épisodes') + (s ? ' (' + s.replace('.', ',') + (u === 'GB' ? ' Go' : ' Mo') + ')' : ''); }],
+        [/^Starting (\d+) downloads?\. Keep this page open until they appear in your browser\.$/, 'Téléchargements lancés : $1. Gardez cette page ouverte jusqu\'à ce qu\'ils apparaissent dans votre navigateur.'],
         [/^Downloading (\d+)%$/, 'Téléchargement $1 %'],
         [/^(\d+) min left$/, '$1 min restantes'],
         [/^(\d+) h (\d+) min left$/, '$1 h $2 restantes'],
@@ -1638,6 +1648,160 @@
         focusEl(kinds.firstChild);
     }
 
+    /* ---------- Download season: save a season's episodes to this device ----------
+       Uses Jellyfin's own download address for each episode, so Jellyfin decides who may download what. */
+
+    function sizeText(b) {
+        if (!b) return '';
+        return b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
+    }
+
+    function episodeFile(e) {
+        return {
+            url: api().getItemDownloadUrl(e.Id), item: e, itemId: e.Id, serverId: api().serverId(),
+            title: e.Name, filename: (e.Path || '').replace(/^.*[\\/]/, '')
+        };
+    }
+
+    // Jellyfin's phone apps have their own downloader; browsers get one ordinary download per episode.
+    function saveEpisodes(list) {
+        var files = list.map(episodeFile);
+        var shell = window.NativeShell;
+        if (shell && shell.downloadFiles) { shell.downloadFiles(files); return; }
+        if (shell && shell.downloadFile) { files.forEach(function (f) { shell.downloadFile(f); }); return; }
+        files.forEach(function (f, i) {
+            setTimeout(function () {
+                var a = document.createElement('a');
+                a.href = f.url;
+                a.download = '';
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            }, i * 1000);
+        });
+    }
+
+    function openSeasonDownload(target, opener) {
+        closeModal(true);
+        addStyle();
+        modalOpener = opener || document.activeElement;
+        var ov = el('div', 'har-overlay');
+        var m = el('div', 'har-modal har-report har-sd focuscontainer');
+        m.setAttribute('role', 'dialog');
+        m.setAttribute('aria-modal', 'true');
+        m.setAttribute('aria-label', 'Download season');
+        ov.appendChild(m);
+        ov.addEventListener('click', function (e) { if (e.target === ov) closeModal(); });
+        var x = el('button', 'har-close', '✕');
+        x.type = 'button';
+        x.setAttribute('aria-label', 'Close');
+        x.addEventListener('click', function () { closeModal(); });
+        m.appendChild(x);
+        m.appendChild(el('h3', null, 'Download season'));
+        m.appendChild(el('div', 'har-mmeta', target.name));
+        var pick = el('div', 'har-chips');
+        m.appendChild(pick);
+        var body = el('div', 'har-sd-list');
+        m.appendChild(body);
+        var note = el('div', 'har-sub', 'Each episode is saved as its own file. If your browser asks to download several files, choose Allow.');
+        m.appendChild(note);
+        var actions = el('div', 'har-actions');
+        var go = el('button', 'har-btn har-go', 'Loading…');
+        go.type = 'button';
+        go.disabled = true;
+        actions.appendChild(go);
+        var cancel = el('button', 'har-btn', 'Close');
+        cancel.type = 'button';
+        cancel.onclick = function () { closeModal(); };
+        actions.appendChild(cancel);
+        m.appendChild(actions);
+
+        document.body.appendChild(ov);
+        modalEl = ov;
+        savedOverflow = document.documentElement.style.overflow;
+        document.documentElement.style.overflow = 'hidden';
+        window.addEventListener('keydown', onKey, true);
+        focusEl(x);
+
+        var c = api(), uid = c.getCurrentUserId(), shown = null;
+
+        function fail(e) {
+            body.innerHTML = '';
+            body.appendChild(el('div', 'har-sub', 'Could not load: ' + ((e && e.message) || 'Error')));
+            go.textContent = 'Download';
+        }
+
+        function showSeason(seasonId) {
+            shown = seasonId;
+            body.innerHTML = '';
+            body.appendChild(el('div', 'har-sub', 'Loading…'));
+            go.disabled = true;
+            go.textContent = 'Loading…';
+            c.getEpisodes(target.seriesId, { seasonId: seasonId, userId: uid, Fields: 'CanDownload,Path,MediaSources' }).then(function (r) {
+                if (modalEl !== ov || shown !== seasonId) return;
+                var eps = (r.Items || []).filter(function (e) { return e.CanDownload && e.LocationType !== 'Virtual'; });
+                body.innerHTML = '';
+                if (!eps.length) {
+                    body.appendChild(el('div', 'har-sub', 'No episodes to download in this season.'));
+                    go.textContent = 'Download';
+                    return;
+                }
+                var rows = eps.map(function (e) {
+                    var lab = el('label', 'har-sd-ep');
+                    var cb = el('input');
+                    cb.type = 'checkbox';
+                    cb.checked = true;
+                    lab.appendChild(cb);
+                    lab.appendChild(el('span', 'har-sd-name', (e.IndexNumber == null ? '' : e.IndexNumber + '. ') + (e.Name || '')));
+                    var src = (e.MediaSources || []).filter(function (s) { return s.Id === e.Id; })[0] || (e.MediaSources || [])[0] || {};
+                    lab.appendChild(el('span', 'har-sd-size', sizeText(src.Size)));
+                    body.appendChild(lab);
+                    cb.onchange = update;
+                    return { e: e, cb: cb, size: src.Size || 0 };
+                });
+                function chosen() { return rows.filter(function (w) { return w.cb.checked; }); }
+                function update() {
+                    var on = chosen(), total = on.reduce(function (n, w) { return n + w.size; }, 0);
+                    go.disabled = !on.length;
+                    go.textContent = on.length ? 'Download ' + on.length + (on.length === 1 ? ' episode' : ' episodes') + (total ? ' (' + sizeText(total) + ')' : '') : 'Download';
+                }
+                go.onclick = function () {
+                    var on = chosen();
+                    if (!on.length) return;
+                    saveEpisodes(on.map(function (w) { return w.e; }));
+                    closeModal();
+                    toast('Starting ' + on.length + (on.length === 1 ? ' download' : ' downloads') + '. Keep this page open until they appear in your browser.', null, 6000);
+                };
+                update();
+                focusEl(go);
+            }).catch(function (e) { if (modalEl === ov && shown === seasonId) fail(e); });
+        }
+
+        if (target.seasonId) { showSeason(target.seasonId); return; }
+        c.getSeasons(target.seriesId, { userId: uid }).then(function (r) {
+            if (modalEl !== ov) return;
+            var seasons = (r.Items || []).filter(function (s) { return s.LocationType !== 'Virtual'; });
+            if (!seasons.length) { fail(new Error('No seasons')); return; }
+            seasons.forEach(function (s) {
+                var b = el('button', 'har-chip', s.Name);
+                b.type = 'button';
+                b.setAttribute('aria-pressed', 'false');
+                b.onclick = function () {
+                    [].forEach.call(pick.children, function (o) { o.classList.remove('har-on'); o.setAttribute('aria-pressed', 'false'); });
+                    b.classList.add('har-on');
+                    b.setAttribute('aria-pressed', 'true');
+                    showSeason(s.Id);
+                };
+                pick.appendChild(b);
+            });
+            // Start on the first real season rather than the specials.
+            var first = 0;
+            for (var i = 0; i < seasons.length; i++) if (seasons[i].IndexNumber > 0) { first = i; break; }
+            pick.children[first].click();
+        }).catch(function (e) { if (modalEl === ov) fail(e); });
+    }
+
     /* ---------- title-page buttons: Report a problem, Request more seasons ---------- */
 
     function detailButton(cls, icon, label, fn) {
@@ -1668,6 +1832,13 @@
         if (!row) return;
         [].forEach.call(row.querySelectorAll('.har-dbtn'), function (b) { if (b.getAttribute('data-for') !== id) b.remove(); });
         if (!it) return;
+        if (info.seasonDownload && !isTv() && (it.type === 'Season' || it.type === 'Series') && it.progressId && !row.querySelector('.har-sd-btn')) {
+            var sd = detailButton('har-sd-btn', 'file_download', 'Download season', function (b) {
+                openSeasonDownload({ seriesId: it.progressId, seasonId: it.type === 'Season' ? id : null, name: it.type === 'Season' ? it.name + ' · ' + it.what : it.name }, b);
+            });
+            sd.setAttribute('data-for', id);
+            row.appendChild(sd);
+        }
         if (!row.querySelector('.har-report-btn') && state.reportFor !== id) {
             state.reportFor = id;
             cached('canreport:' + id, 600000, function () { return request('GET', 'HolyArrsRequests/CanReport?itemId=' + id); }).then(function (r) {

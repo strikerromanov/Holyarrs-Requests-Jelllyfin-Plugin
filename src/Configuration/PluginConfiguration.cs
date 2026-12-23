@@ -85,6 +85,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Show a separate Downloads tab with live progress of downloads.</summary>
     public bool ShowDownloadsTab { get; set; } = true;
 
+    /// <summary>Jellyfin user names, comma separated, who get a "Download season" button. "*": everyone. Blank: nobody.</summary>
+    public string SeasonDownloadUsers { get; set; } = string.Empty;
+
     /// <summary>Add a "HolyArrs" channel, so apps without the web pages (Android TV, LG, Swiftfin) can browse and request.</summary>
     public bool EnableChannel { get; set; } = true;
 

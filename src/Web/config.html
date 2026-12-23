@@ -41,7 +41,7 @@
                 </div>
                 <div class="inputContainer">
                     <input is="emby-input" type="text" id="SecondUsers" label="Who uses it (Jellyfin user names)" />
-                    <div class="fieldDescription">Comma separated, e.g. Patrick, Breeze</div>
+                    <div class="fieldDescription">Comma separated, e.g. anna, marc</div>
                 </div>
                 <h3 class="sectionTitle">Request rules</h3>
                 <p class="fieldDescription">These apply to everyone who doesn't have their own rules below. Admins can always request, never wait for approval and have no limits.</p>
@@ -144,6 +144,10 @@
                         <span>Downloads tab: live speed and time left for each person's downloads</span>
                     </label>
                 </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="SeasonDownloadUsers" label="Who gets a &quot;Download season&quot; button (Jellyfin user names)" />
+                    <div class="fieldDescription">Comma separated. * for everyone, blank for nobody. They also need Jellyfin's own "Allow media downloads" permission.</div>
+                </div>
                 <div class="checkboxContainer">
                     <label>
                         <input is="emby-checkbox" type="checkbox" id="EnableChannel" />
@@ -220,7 +224,7 @@
                     page.querySelector('#HolyArrsWebUrl').value = config.HolyArrsWebUrl || '';
                     page.querySelector('#StreamingRegion').value = config.StreamingRegion || '';
                     ['ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'ShowDownloadsTab', 'EnableChannel', 'DefaultAutoApprove', 'DefaultAllow4K', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'].forEach(function (k) { page.querySelector('#' + k).checked = config[k] !== false; });
-                    ['NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey', 'SecondUsers'].forEach(function (k) { page.querySelector('#' + k).value = config[k] || ''; });
+                    ['NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey', 'SecondUsers', 'SeasonDownloadUsers'].forEach(function (k) { page.querySelector('#' + k).value = config[k] || ''; });
                     page.querySelector('#Language').value = config.Language || 'auto';
                     page.querySelector('#DefaultMovieLimit').value = num(config.DefaultMovieLimit);
                     page.querySelector('#DefaultShowLimit').value = num(config.DefaultShowLimit);
@@ -237,7 +241,7 @@
                     config.HolyArrsWebUrl = page.querySelector('#HolyArrsWebUrl').value.trim();
                     config.StreamingRegion = page.querySelector('#StreamingRegion').value.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
                     ['ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'ShowDownloadsTab', 'EnableChannel', 'DefaultAutoApprove', 'DefaultAllow4K', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'].forEach(function (k) { config[k] = page.querySelector('#' + k).checked; });
-                    ['NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey', 'SecondUsers'].forEach(function (k) { config[k] = page.querySelector('#' + k).value.trim(); });
+                    ['NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey', 'SecondUsers', 'SeasonDownloadUsers'].forEach(function (k) { config[k] = page.querySelector('#' + k).value.trim(); });
                     config.Language = page.querySelector('#Language').value;
                     config.DefaultMovieLimit = num(page.querySelector('#DefaultMovieLimit').value);
                     config.DefaultShowLimit = num(page.querySelector('#DefaultShowLimit').value);
