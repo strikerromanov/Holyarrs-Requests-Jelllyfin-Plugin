@@ -234,7 +234,7 @@ public partial class HolyArrsRequestsController
 
         var log = await ReadLog().ConfigureAwait(false);
         var reports = await ReadStore<List<ReportEntry>>(ReportsPath).ConfigureAwait(false);
-        var myAsks = log.Where(e => string.Equals(e.User, user.Username, StringComparison.OrdinalIgnoreCase))
+        var myAsks = log.Where(e => string.Equals(LogServer(e), Target.Key, StringComparison.Ordinal) && string.Equals(e.User, user.Username, StringComparison.OrdinalIgnoreCase))
             .Select(e => e.Kind + ":" + e.TmdbId).ToHashSet(StringComparer.Ordinal);
         var myReports = reports.Where(r => r.Id > 0 && string.Equals(r.User, user.Username, StringComparison.OrdinalIgnoreCase))
             .GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.Last());

@@ -451,7 +451,7 @@ public partial class HolyArrsRequestsController : ControllerBase
         }
 
         _logger.LogInformation("{User} requested {Name} tmdb:{Id} ({What}) in HolyArrs", userName, body.Name, body.TmdbId, what);
-        await AppendLog(userName, body, what).ConfigureAwait(false);
+        await AppendLog(userName, body, what, Target.Key).ConfigureAwait(false);
         return Ok(new { ok = true, state = Str(ParseOrNull(text)?["ask"]?["state_label"]) ?? "Requested" });
     }
 
@@ -535,7 +535,7 @@ public partial class HolyArrsRequestsController : ControllerBase
         }
 
         _logger.LogInformation("{User} added {Name} tmdb:{Id} ({What}) to HolyArrs", user.Username, body.Name, body.TmdbId, what);
-        await AppendLog(user.Username, body, what).ConfigureAwait(false);
+        await AppendLog(user.Username, body, what, Target.Key).ConfigureAwait(false);
         return Ok(new { ok = true, state = "Added" });
     }
 
@@ -798,10 +798,12 @@ public partial class HolyArrsRequestsController : ControllerBase
         }
     }
 
-    private static async Task AppendLog(string user, AskBody body, string what)
+    private static string LogServer(LogEntry e) => string.IsNullOrWhiteSpace(e.Server) ? "main" : e.Server;
+
+    private static async Task AppendLog(string user, AskBody body, string what, string server)
     {
         var entries = await ReadLog().ConfigureAwait(false);
-        entries.Add(new LogEntry { User = user, Kind = body.Kind!, TmdbId = body.TmdbId!, Name = body.Name, Poster = body.Poster, What = what, At = DateTime.UtcNow });
+        entries.Add(new LogEntry { User = user, Kind = body.Kind!, TmdbId = body.TmdbId!, Name = body.Name, Poster = body.Poster, What = what, At = DateTime.UtcNow, Server = server });
         if (entries.Count > 2000)
         {
             entries = entries.Skip(entries.Count - 2000).ToList();
@@ -903,5 +905,8 @@ public partial class HolyArrsRequestsController : ControllerBase
         public string? What { get; set; }
 
         public DateTime At { get; set; }
+
+        [JsonPropertyName("server")]
+        public string? Server { get; set; }
     }
 }

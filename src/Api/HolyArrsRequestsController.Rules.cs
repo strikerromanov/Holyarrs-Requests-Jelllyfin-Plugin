@@ -252,6 +252,12 @@ public partial class HolyArrsRequestsController
                 continue;
             }
 
+            // Members on one HolyArrs never see held requests bound for the other server.
+            if (!isAdmin && !mine && !string.Equals(TargetFor(h.User).Key, Target.Key, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             var b = h.Body;
             var waiting = h.State == "waiting";
             rows.Add(new

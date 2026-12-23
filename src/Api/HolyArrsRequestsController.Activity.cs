@@ -50,7 +50,7 @@ public partial class HolyArrsRequestsController
             return StatusCode(502, new { error = "Could not reach HolyArrs." });
         }
 
-        var askers = Askers(logTask.Result);
+        var askers = Askers(logTask.Result, Target.Key);
 
         bool Mine(string key) => askers.TryGetValue(key, out var who) && who.Contains(userName, StringComparer.OrdinalIgnoreCase);
 
@@ -279,7 +279,7 @@ public partial class HolyArrsRequestsController
             return Ok(none);
         }
 
-        var names = AskedNames(Askers(logTask.Result), key, ask);
+        var names = AskedNames(Askers(logTask.Result, Target.Key), key, ask);
         var mine = names.Contains(user.Username, StringComparer.OrdinalIgnoreCase);
         var everyone = User.IsInRole("Administrator") || Plugin.Instance!.Configuration.ShowEveryoneRequests;
         if (!everyone && !mine)
@@ -321,7 +321,7 @@ public partial class HolyArrsRequestsController
         {
             var key = Str(a["kind"]) + ":" + Str(a["tmdb_id"]);
             var log = await ReadLog().ConfigureAwait(false);
-            var mine = log.Any(e => e.Kind + ":" + e.TmdbId == key && string.Equals(e.User, userName, StringComparison.OrdinalIgnoreCase));
+            var mine = log.Any(e => string.Equals(LogServer(e), Target.Key, StringComparison.Ordinal) && e.Kind + ":" + e.TmdbId == key && string.Equals(e.User, userName, StringComparison.OrdinalIgnoreCase));
             if (!mine || Str(a["state"]) != "asked")
             {
                 return StatusCode(403, new { error = "You can only cancel your own requests while they wait for approval." });
@@ -389,12 +389,17 @@ public partial class HolyArrsRequestsController
         return ((int)resp.StatusCode, await resp.Content.ReadAsStringAsync().ConfigureAwait(false));
     }
 
-    // Which Jellyfin users asked for what, keyed "kind:tmdb" (HolyArrs only sees the API key's owner).
-    private static Dictionary<string, List<string>> Askers(List<LogEntry> log)
+    // Which Jellyfin users asked for what on this HolyArrs server, keyed "kind:tmdb" (HolyArrs only sees the API key's owner).
+    private static Dictionary<string, List<string>> Askers(List<LogEntry> log, string server)
     {
         var askers = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (var e in log)
         {
+            if (!string.Equals(LogServer(e), server, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             var k = e.Kind + ":" + e.TmdbId;
             if (!askers.TryGetValue(k, out var list))
             {
