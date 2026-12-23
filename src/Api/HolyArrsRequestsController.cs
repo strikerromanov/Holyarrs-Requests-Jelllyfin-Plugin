@@ -306,7 +306,7 @@ public partial class HolyArrsRequestsController : ControllerBase
         var me = CurrentUser();
         var mine = RulesFor(me);
         var note = me is null ? null : await RulesNote(mine, me.Username, kind).ConfigureAwait(false);
-        var qualities = new List<object>();
+        var qualities = new List<(string Id, string Label)>();
         foreach (var q in (settingsTask.Result?["qualities"]?[kind] as JsonArray) ?? new JsonArray())
         {
             var id = Str(q?["id"]);
@@ -323,8 +323,11 @@ public partial class HolyArrsRequestsController : ControllerBase
                 continue;
             }
 
-            qualities.Add(new { id, label });
+            qualities.Add((id, label));
         }
+
+        // The person's own first choice goes first; the request window and the TV channel start on the first one.
+        qualities = qualities.OrderBy(q => q.Id == mine.DefaultQuality ? 0 : 1).ToList();
 
         var folders = new List<object>();
         foreach (var f in (foldersTask.Result?["library_folders"] as JsonArray) ?? new JsonArray())
@@ -347,7 +350,7 @@ public partial class HolyArrsRequestsController : ControllerBase
             }
         }
 
-        return Ok(new { isAdmin, qualities, folders, rules, note });
+        return Ok(new { isAdmin, qualities = qualities.Select(q => new { id = q.Id, label = q.Label }), folders, rules, note });
     }
 
     /// <summary>Asks HolyArrs for a movie, a whole show, or chosen seasons.</summary>
@@ -378,6 +381,7 @@ public partial class HolyArrsRequestsController : ControllerBase
         }
 
         var rules = RulesFor(user);
+        body.SeasonCount = await CountSeasons(body).ConfigureAwait(false);
         var refused = await CheckRules(rules, user.Username, body).ConfigureAwait(false);
         if (refused is not null)
         {
@@ -786,7 +790,9 @@ public partial class HolyArrsRequestsController : ControllerBase
             }
 
             var text = await System.IO.File.ReadAllTextAsync(LogPath).ConfigureAwait(false);
-            return JsonSerializer.Deserialize<List<LogEntry>>(text) ?? new List<LogEntry>();
+            var entries = JsonSerializer.Deserialize<List<LogEntry>>(text) ?? new List<LogEntry>();
+            entries.ForEach(e => e.User = UserNames.NameOf(e.UserId, e.User));
+            return entries;
         }
         catch (JsonException)
         {
@@ -798,18 +804,36 @@ public partial class HolyArrsRequestsController : ControllerBase
         }
     }
 
-    private static async Task AppendLog(string user, AskBody body, string what)
+    private static Task AppendLog(string user, AskBody body, string what) => ChangeLog(entries =>
     {
-        var entries = await ReadLog().ConfigureAwait(false);
-        entries.Add(new LogEntry { User = user, Kind = body.Kind!, TmdbId = body.TmdbId!, Name = body.Name, Poster = body.Poster, What = what, At = DateTime.UtcNow });
+        entries.Add(new LogEntry { User = user, UserId = UserNames.IdOf(user), Kind = body.Kind!, TmdbId = body.TmdbId!, Name = body.Name, Poster = body.Poster, What = what, SeasonCount = body.SeasonCount, At = DateTime.UtcNow });
         if (entries.Count > 2000)
         {
-            entries = entries.Skip(entries.Count - 2000).ToList();
+            entries.RemoveRange(0, entries.Count - 2000);
         }
+    });
 
+    // Reads, changes and writes the request history in one go, so two requests at once can't lose one.
+    private static async Task ChangeLog(Action<List<LogEntry>> change)
+    {
         await LogLock.WaitAsync().ConfigureAwait(false);
         try
         {
+            var entries = new List<LogEntry>();
+            if (System.IO.File.Exists(LogPath))
+            {
+                try
+                {
+                    entries = JsonSerializer.Deserialize<List<LogEntry>>(await System.IO.File.ReadAllTextAsync(LogPath).ConfigureAwait(false)) ?? entries;
+                }
+                catch (JsonException)
+                {
+                    // Unreadable history: start again, as reading it does, but keep the old file.
+                    System.IO.File.Copy(LogPath, LogPath + ".unreadable", true);
+                }
+            }
+
+            change(entries);
             Directory.CreateDirectory(Plugin.Instance!.DataFolderPath);
             await System.IO.File.WriteAllTextAsync(LogPath, JsonSerializer.Serialize(entries)).ConfigureAwait(false);
         }
@@ -886,11 +910,20 @@ public partial class HolyArrsRequestsController : ControllerBase
 
         [JsonPropertyName("pickRulesId")]
         public int PickRulesId { get; set; }
+
+        /// <summary>Filled in by the server; whatever a browser sends is replaced.</summary>
+        [JsonPropertyName("seasonCount")]
+        public int SeasonCount { get; set; }
     }
 
     public class LogEntry
     {
         public string User { get; set; } = string.Empty;
+
+        public string? UserId { get; set; }
+
+        /// <summary>Seasons this request was for; 0 for movies and for requests made before 1.14.</summary>
+        public int SeasonCount { get; set; }
 
         public string Kind { get; set; } = string.Empty;
 

@@ -25,7 +25,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Name for the second HolyArrs, shown in settings, e.g. "French".</summary>
     public string SecondName { get; set; } = string.Empty;
 
-    /// <summary>Jellyfin user names, comma separated, whose requests go to the second HolyArrs. Everyone else uses the main one.</summary>
+    /// <summary>Before 1.14, only read to fill SecondUserIds. Jellyfin user names, comma separated, whose requests go to the second HolyArrs. Everyone else uses the main one.</summary>
     public string SecondUsers { get; set; } = string.Empty;
 
     /// <summary>Whether non-admin users may request. Admins always may.</summary>
@@ -42,6 +42,27 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Default rule: show requests per 7 days (0 = no limit).</summary>
     public int DefaultShowLimit { get; set; }
+
+    /// <summary>2: people are kept by user id. Lower: SecondUsers and SeasonDownloadUsers still have to be moved over.</summary>
+    public int SettingsVersion { get; set; }
+
+    /// <summary>Ids (without dashes) of the users whose requests go to the second HolyArrs.</summary>
+    public string[] SecondUserIds { get; set; } = System.Array.Empty<string>();
+
+    /// <summary>Everyone gets the "Download season" button.</summary>
+    public bool SeasonDownloadEveryone { get; set; }
+
+    /// <summary>Ids (without dashes) of the users with a "Download season" button.</summary>
+    public string[] SeasonDownloadUserIds { get; set; } = System.Array.Empty<string>();
+
+    /// <summary>Default rule: seasons requested per 7 days (0 = no limit).</summary>
+    public int DefaultSeasonLimit { get; set; }
+
+    /// <summary>Default rule: the quality picked first, as HolyArrs names it ("standard", "4k"). Blank: HolyArrs's own order.</summary>
+    public string DefaultQuality { get; set; } = string.Empty;
+
+    /// <summary>Default rule: may report problems.</summary>
+    public bool DefaultCanReport { get; set; } = true;
 
     /// <summary>Users with their own rules. Admins always may request, without approval or limits.</summary>
     public UserRule[] UserRules { get; set; } = System.Array.Empty<UserRule>();
@@ -85,7 +106,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Show a separate Downloads tab with live progress of downloads.</summary>
     public bool ShowDownloadsTab { get; set; } = true;
 
-    /// <summary>Jellyfin user names, comma separated, who get a "Download season" button. "*": everyone. Blank: nobody.</summary>
+    /// <summary>Before 1.14, only read to fill SeasonDownloadUserIds. Jellyfin user names, comma separated, who get a "Download season" button. "*": everyone. Blank: nobody.</summary>
     public string SeasonDownloadUsers { get; set; } = string.Empty;
 
     /// <summary>Add a "HolyArrs" channel, so apps without the web pages (Android TV, LG, Swiftfin) can browse and request.</summary>

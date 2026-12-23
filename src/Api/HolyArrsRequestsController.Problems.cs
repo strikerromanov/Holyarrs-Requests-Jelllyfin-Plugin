@@ -34,6 +34,11 @@ public partial class HolyArrsRequestsController
             return Unauthorized();
         }
 
+        if (!RulesFor(user).CanReport)
+        {
+            return StatusCode(403, new { error = "Problem reports are turned off for your account." });
+        }
+
         if (body is null || body.ItemId == Guid.Empty || body.Kind is null || !ReportKinds.Contains(body.Kind) || (body.Note?.Length ?? 0) > 400)
         {
             return BadRequest(new { error = "Bad request." });
@@ -75,7 +80,7 @@ public partial class HolyArrsRequestsController
         var name = item is Episode ep ? ep.SeriesName : item is Season se ? se.SeriesName : item.Name;
         await UpdateStore<List<ReportEntry>>(ReportsPath, list =>
         {
-            list.Add(new ReportEntry { Id = id ?? 0, User = user.Username, ItemId = body.ItemId.ToString("N"), Name = name, What = what, Kind = body.Kind, At = DateTime.UtcNow });
+            list.Add(new ReportEntry { Id = id ?? 0, User = user.Username, UserId = user.Id.ToString("N"), ItemId = body.ItemId.ToString("N"), Name = name, What = what, Kind = body.Kind, At = DateTime.UtcNow });
             if (list.Count > 1000)
             {
                 list.RemoveRange(0, list.Count - 1000);
@@ -91,7 +96,7 @@ public partial class HolyArrsRequestsController
     {
         var user = CurrentUser();
         var item = itemId == Guid.Empty ? null : _libraryManager.GetItemById(itemId);
-        if (!CheckReady().Ok || user is null || item is null || !item.IsVisible(user))
+        if (!CheckReady().Ok || user is null || item is null || !item.IsVisible(user) || !RulesFor(user).CanReport)
         {
             return Ok(new { ok = false });
         }
@@ -125,7 +130,7 @@ public partial class HolyArrsRequestsController
             return StatusCode(502, new { error = "Could not reach HolyArrs." });
         }
 
-        var mine = await ReadStore<List<ReportEntry>>(ReportsPath).ConfigureAwait(false);
+        var mine = await ReadReports().ConfigureAwait(false);
         var byId = mine.Where(m => m.Id > 0).GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.Last());
         await TitlesByTmdb().ConfigureAwait(false);
         var list = new List<object>();
@@ -233,7 +238,7 @@ public partial class HolyArrsRequestsController
         }
 
         var log = await ReadLog().ConfigureAwait(false);
-        var reports = await ReadStore<List<ReportEntry>>(ReportsPath).ConfigureAwait(false);
+        var reports = await ReadReports().ConfigureAwait(false);
         var myAsks = log.Where(e => string.Equals(e.User, user.Username, StringComparison.OrdinalIgnoreCase))
             .Select(e => e.Kind + ":" + e.TmdbId).ToHashSet(StringComparer.Ordinal);
         var myReports = reports.Where(r => r.Id > 0 && string.Equals(r.User, user.Username, StringComparison.OrdinalIgnoreCase))
@@ -473,6 +478,8 @@ public partial class HolyArrsRequestsController
     public class ReportEntry
     {
         public int Id { get; set; }
+
+        public string? UserId { get; set; }
 
         public string User { get; set; } = string.Empty;
 

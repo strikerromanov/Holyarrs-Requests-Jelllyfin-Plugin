@@ -65,7 +65,7 @@
         '.har-mbody h3{font-size:1.45em;font-weight:700;margin:0 2em .15em 0;line-height:1.2;}',
         '.har-mmeta{opacity:.6;font-size:.85em;margin-bottom:.8em;}',
         '.har-over{font-size:.9em;line-height:1.45;opacity:.85;margin:0 0 1.1em;}',
-        '.har-close{position:absolute;top:.7em;right:.8em;width:2.2em;height:2.2em;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:1.1em;line-height:1;cursor:pointer;z-index:2;}',
+        '.har-close{position:absolute;display:flex;align-items:center;justify-content:center;padding:0;top:.7em;right:.8em;width:2.2em;height:2.2em;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:1.1em;line-height:1;cursor:pointer;z-index:2;}',
         '.har-seasons{display:flex;flex-direction:column;margin:.4em 0 .9em;}',
         '.har-season{display:flex;align-items:center;min-height:2.6em;box-sizing:border-box;padding:.55em .75em;margin-bottom:.35em;border-radius:.55em;background:rgba(255,255,255,.06);cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}',
         '.har-season > *{margin-right:.7em;}',
@@ -233,7 +233,7 @@
         '.har-st-bad{background:rgba(220,70,60,.85);}',
         '.har-st-wait{background:rgba(220,150,30,.85);}',
         '.har-st-busy{background:rgba(0,164,220,.75);}',
-        '.har-rq-acts{display:flex;flex-wrap:wrap;padding:0 .7em .7em 5.8em;}',
+        '.har-rq-acts{display:flex;flex-wrap:wrap;padding:0 .7em .7em 7.84em;}',
         '.har-rq-acts .har-btn{width:auto;padding:.45em 1em;margin:0 .45em 0 0;font-size:.78em;}',
         '.har-recent{margin:-.6em 0 1.4em;}',
         '.har-recent summary{cursor:pointer;opacity:.75;font-size:.9em;padding:.4em 0;border-radius:.3em;}',
@@ -245,7 +245,7 @@
         '@media (hover:hover){.har-rq-main:hover{background:rgba(255,255,255,.05);}}',
         '.har-rq-main:focus,.har-recent summary:focus{outline:none;}',
         '.har-rq-main:focus-visible,.layout-tv .har-rq-main:focus,.har-recent summary:focus-visible,.layout-tv .har-recent summary:focus{box-shadow:inset 0 0 0 .18em ' + BLUE + ';}',
-        '@media (max-width:600px){.har-dl,.har-rq{flex-basis:100%;max-width:none;}.har-thumb{flex-basis:3.4em;width:3.4em;height:5.1em;margin-right:.75em;}.har-rq-acts{padding-left:4.85em;}.har-page{width:100%;padding:1em;}.har-act-head h2{font-size:1.35em;}}',
+        '@media (max-width:600px){.har-dl,.har-rq{flex-basis:100%;max-width:none;}.har-thumb{flex-basis:3.4em;width:3.4em;height:5.1em;margin-right:.75em;}.har-page{width:100%;padding:1em;}.har-act-head h2{font-size:1.35em;}}',
         '.layout-tv .har-dl,.layout-tv .har-rq{flex-basis:26em;max-width:36em;}',
         /* Calendar tab */
         '.har-cal-day{margin:0 0 1.3em;}',
@@ -301,6 +301,50 @@
         '.har-wl-x{display:block;margin:.2em auto 0;font-size:.8em;}',
         '.har-home-card .har-pill{display:inline-block;margin-top:.25em;}',
         '@media (max-width:600px){.har-report{width:100%;}}',
+        /* ---- Touch: comfortable targets (about 44px) and no text under 12px ---- */
+        '@media (max-width:600px),(hover:none) and (pointer:coarse){',
+        '.har-btn,.har-actions .har-btn,.har-rq-acts .har-btn,.har-btn.har-lbtn,.har-rel .har-btn.har-lbtn,.har-svc,.har-sel,.har-adv select{min-height:44px;font-size:14px;}',
+        '.har-card .har-btn{min-height:40px;font-size:13px;}',
+        '.har-chip,.har-tags .har-chip{min-height:40px;font-size:13.5px;padding:.4em 1.1em;margin:0 .5em .5em 0;}',
+        '.har-close,.har-ibtn{width:44px;height:44px;}',
+        '.har-link,.har-hlink{display:inline-flex;align-items:center;min-height:40px;}',
+        '.har-by .har-link{min-height:32px;}',
+        '.har-adv summary,.har-recent summary{padding:.7em 0;font-size:14px;}',
+        '.har-season,.har-sd-ep{min-height:46px;box-sizing:border-box;}',
+        '.har-season input,.har-sd-ep input{width:22px;height:22px;}',
+        '.har-meta,.har-dl-sub,.har-rq-meta,.har-dl-line,.har-cal-line,.har-dl-note,.har-rq-who,.har-pb-note,.har-pb-reply,.har-reason,.har-note,.har-rel-why,.har-season .har-scount{font-size:12.5px;}',
+        '.har-pill,.har-badge,.har-tag,.har-flabel,.har-cprog{font-size:12px;}',
+        '.har-rq-who,.har-cal-line,.har-note,.har-rel-why,.har-season .har-scount{opacity:.72;}',
+        '}',
+        /* Phones: filters stay on one line and scroll sideways; row buttons share the full width. */
+        '@media (max-width:600px){',
+        '.har-act-tools,.har-filter,.har-filters{flex-wrap:nowrap;max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}',
+        '.har-act-tools::-webkit-scrollbar,.har-filter::-webkit-scrollbar,.har-filters::-webkit-scrollbar,.har-row::-webkit-scrollbar{display:none;}',
+        '.har-row{scrollbar-width:none;}',
+        '.har-act-tools > *,.har-filter > *,.har-filters > *,.har-seg > *{flex:0 0 auto;}',
+        '.har-rq-acts{padding:0 .7em .7em;}',
+        '.har-rq-acts .har-btn{flex:1 1 auto;margin:0 .25em .25em;}',
+        '.har-sd-list{max-height:none;}',
+        '}',
+        /* ---- TV: nothing under 18px at 1080p, bigger targets, a focus ring you can see across the room ---- */
+        '.layout-tv .har-meta,.layout-tv .har-dl-sub,.layout-tv .har-rq-meta,.layout-tv .har-dl-line,.layout-tv .har-cal-line,.layout-tv .har-dl-note,.layout-tv .har-rq-who,.layout-tv .har-pb-note,.layout-tv .har-pb-reply,.layout-tv .har-reason,.layout-tv .har-note,.layout-tv .har-sub,.layout-tv .har-rel-why,.layout-tv .har-rel-name,.layout-tv .har-season .har-scount{font-size:.95em;opacity:.8;}',
+        '.layout-tv .har-rq-meta,.layout-tv .har-rq-who,.layout-tv .har-cal-line,.layout-tv .har-dl-line{line-height:1.45;}',
+        '.layout-tv .har-dl-title,.layout-tv .har-rq-title,.layout-tv .har-title{font-size:1.1em;}',
+        '.layout-tv .har-pill,.layout-tv .har-badge,.layout-tv .har-tag,.layout-tv .har-flabel,.layout-tv .har-cprog{font-size:.92em;}',
+        '.layout-tv .har-over,.layout-tv .har-by,.layout-tv .har-facts{font-size:1.05em;}',
+        '.layout-tv .har-chip,.layout-tv .har-tags .har-chip,.layout-tv .har-svc,.layout-tv .har-sel{font-size:1em;min-height:2.5em;padding-left:1.2em;padding-right:1.2em;margin-right:.6em;}',
+        '.layout-tv .har-svc{padding-left:.4em;}',
+        '.layout-tv .har-btn,.layout-tv .har-actions .har-btn,.layout-tv .har-rq-acts .har-btn,.layout-tv .har-btn.har-lbtn,.layout-tv .har-rel .har-btn.har-lbtn{font-size:1em;min-height:2.6em;padding:.55em 1.3em;margin-right:.7em;}',
+        '.layout-tv .har-close,.layout-tv .har-ibtn{width:2.6em;height:2.6em;font-size:1.15em;}',
+        '.layout-tv .har-season,.layout-tv .har-sd-ep{min-height:2.8em;}',
+        '.layout-tv .har-season input{width:1.4em;height:1.4em;}',
+        '.layout-tv .har-link,.layout-tv .har-hlink,.layout-tv .har-by .har-link{display:inline-flex;align-items:center;min-height:2.3em;padding:.1em .45em;}',
+        '.layout-tv .har-adv summary,.layout-tv .har-recent summary{font-size:1em;padding:.6em .4em;}',
+        '.layout-tv .har-btn:focus,.layout-tv .har-chip:focus,.layout-tv .har-close:focus,.layout-tv .har-ibtn:focus,.layout-tv .har-link:focus,.layout-tv .har-hlink:focus,.layout-tv .har-svc:focus,.layout-tv .har-sel:focus,.layout-tv .har-adv summary:focus{box-shadow:0 0 0 .2em #fff;}',
+        '.layout-tv .har-dl-link:focus,.layout-tv .har-rq-main:focus,.layout-tv .har-cal:focus,.layout-tv .har-recent summary:focus{box-shadow:inset 0 0 0 .22em ' + BLUE + ';background:rgba(0,164,220,.16);}',
+        /* Blurring what is behind a window is slow on TV hardware. */
+        '.layout-tv .har-overlay{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.82);animation:none;}',
+        '.layout-tv .har-br{animation:none;}',
         '@media (prefers-reduced-motion:reduce){.har-bar-fill{transition:none;}}',
         '@media (prefers-reduced-motion:reduce){.har-poster,.har-btn,.har-overlay,.har-modal{transition:none;animation:none;}.har-poster:hover,.har-poster:focus-visible,.layout-tv .har-poster:focus,.layout-tv .har-btn:focus{transform:none;}}'
     ].join('');
@@ -314,6 +358,17 @@
     }
 
     function api() { return window.ApiClient; }
+
+    // Jellyfin's own icon font: some TVs have no ✕ in theirs.
+    function closeButton() {
+        var x = el('button', 'har-close');
+        x.type = 'button';
+        x.setAttribute('aria-label', 'Close');
+        var i = el('span', 'material-icons close');
+        i.setAttribute('aria-hidden', 'true');
+        x.appendChild(i);
+        return x;
+    }
 
     /* ---------- devices ---------- */
 
@@ -375,6 +430,7 @@
        Screens are written in English; text inside the plugin's own elements is swapped for French
        as it appears, so every view is covered without touching each one. */
     var FR = {
+        'An admin approves your requests before they download': 'Un admin valide vos demandes avant le téléchargement', 'Problem reports are turned off for your account.': 'Les signalements sont désactivés pour votre compte.',
         'Download season': 'Télécharger la saison', 'Download': 'Télécharger', 'No episodes to download in this season.': 'Aucun épisode à télécharger dans cette saison.',
         'Each episode is saved as its own file. If your browser asks to download several files, choose Allow.': 'Chaque épisode est enregistré dans son propre fichier. Si votre navigateur demande à télécharger plusieurs fichiers, choisissez Autoriser.',
         'Requests': 'Demandes', 'Downloads': 'Téléchargements', 'Calendar': 'Calendrier', 'Refresh': 'Actualiser',
@@ -441,6 +497,8 @@
 
     // Messages with names and numbers in them.
     var FR_RX = [
+        [/^(\d+) of (\d+) seasons left this week$/, 'Encore $1 saisons sur $2 cette semaine'],
+        [/^That's (\d+) seasons?, and you have (\d+) of (\d+) left this week\.$/, 'Cela fait $1 saisons, et il vous en reste $2 sur $3 cette semaine.'],
         [/^Download (\d+) episodes?(?: \((.+) (GB|MB)\))?$/, function (m, n, s, u) { return 'Télécharger ' + n + (n === '1' ? ' épisode' : ' épisodes') + (s ? ' (' + s.replace('.', ',') + (u === 'GB' ? ' Go' : ' Mo') + ')' : ''); }],
         [/^Starting (\d+) downloads?\. Keep this page open until they appear in your browser\.$/, 'Téléchargements lancés : $1. Gardez cette page ouverte jusqu\'à ce qu\'ils apparaissent dans votre navigateur.'],
         [/^Downloading (\d+)%$/, 'Téléchargement $1 %'],
@@ -747,12 +805,48 @@
 
     function focusables() {
         if (!modalEl) return [];
-        var all = modalEl.querySelectorAll('button, select, input, summary, [tabindex]:not([tabindex="-1"])');
+        var all = modalEl.querySelectorAll('button, select, input, textarea, summary, [tabindex]:not([tabindex="-1"])');
         var out = [];
         for (var i = 0; i < all.length; i++) {
-            if (!all[i].disabled && all[i].offsetParent !== null) out.push(all[i]);
+            if (all[i].disabled || all[i].offsetParent === null) continue;
+            // Things inside a closed section can't take focus.
+            var shut = all[i].closest && all[i].closest('details:not([open])');
+            if (shut && !(all[i].tagName === 'SUMMARY' && all[i].parentNode === shut)) continue;
+            out.push(all[i]);
         }
         return out;
+    }
+
+    // TV remotes: move to the nearest thing in the arrow's direction. Jellyfin's own navigation gets stuck on full-screen pages.
+    function moveFocus(dir) {
+        var from = document.activeElement;
+        var list = focusables();
+        if (!from || !modalEl.contains(from)) { focusPrimary(); return; }
+        var a = from.getBoundingClientRect(), best = null, bestScore = Infinity;
+        var side = dir === 'left' || dir === 'right';
+        function bar(e) { return !!(e.closest && e.closest('.har-br-bar')); }
+        list.forEach(function (e) {
+            if (e === from) return;
+            var r = e.getBoundingClientRect(), ahead, across;
+            if (side) {
+                ahead = dir === 'right' ? r.left - a.right : a.left - r.right;
+                across = Math.max(0, r.top - a.bottom, a.top - r.bottom);
+                if (across > 0) return; // left and right stay on the same line
+            } else {
+                ahead = dir === 'down' ? r.top - a.bottom : a.top - r.bottom;
+                across = Math.max(0, r.left - a.right, a.left - r.right);
+            }
+            if (ahead < -6) return;
+            var score = Math.max(0, ahead) + across * 0.3 + (side ? 0 : Math.abs(r.left - a.left) * 0.05);
+            // The top bar floats over the page: go there only when nothing else is left above.
+            if (dir === 'up' && bar(e) && !bar(from)) score += 100000;
+            if (score < bestScore) { bestScore = score; best = e; }
+        });
+        if (!best) return;
+        try { best.focus({ preventScroll: true }); } catch (x) { best.focus(); }
+        if (!bar(best)) {
+            try { best.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (x) { best.scrollIntoView(false); }
+        }
     }
 
     // Runs before Jellyfin's own key handling (window, capture phase).
@@ -770,6 +864,15 @@
             e.preventDefault();
             e.stopImmediatePropagation();
             if (!t.disabled) t.click();
+            return;
+        }
+        var dir = isTv() ? { 37: 'left', 38: 'up', 39: 'right', 40: 'down' }[e.keyCode] : null;
+        // In a text box, left and right move the cursor.
+        var typing = t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type !== 'checkbox'));
+        if (dir && !(typing && (dir === 'left' || dir === 'right'))) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            moveFocus(dir);
             return;
         }
         // Keep Tab inside the window.
@@ -802,9 +905,7 @@
         m.setAttribute('aria-labelledby', 'har-mtitle');
         ov.appendChild(m);
         ov.addEventListener('click', function (e) { if (e.target === ov) closeModal(); });
-        var x = el('button', 'har-close', '✕');
-        x.type = 'button';
-        x.setAttribute('aria-label', 'Close');
+        var x = closeButton();
         x.addEventListener('click', function () { closeModal(); });
         m.appendChild(x);
 
@@ -1545,9 +1646,7 @@
         pg.setAttribute('role', 'dialog');
         pg.setAttribute('aria-modal', 'true');
         pg.setAttribute('aria-label', label);
-        var x = el('button', 'har-close', '✕');
-        x.type = 'button';
-        x.setAttribute('aria-label', 'Close');
+        var x = closeButton();
         x.addEventListener('click', function () { closeModal(); });
         pg.appendChild(x);
         ov.appendChild(pg);
@@ -1576,9 +1675,7 @@
         m.setAttribute('aria-label', 'Report a problem');
         ov.appendChild(m);
         ov.addEventListener('click', function (e) { if (e.target === ov) closeModal(); });
-        var x = el('button', 'har-close', '✕');
-        x.type = 'button';
-        x.setAttribute('aria-label', 'Close');
+        var x = closeButton();
         x.addEventListener('click', function () { closeModal(); });
         m.appendChild(x);
         m.appendChild(el('h3', null, 'Report a problem'));
@@ -1693,9 +1790,7 @@
         m.setAttribute('aria-label', 'Download season');
         ov.appendChild(m);
         ov.addEventListener('click', function (e) { if (e.target === ov) closeModal(); });
-        var x = el('button', 'har-close', '✕');
-        x.type = 'button';
-        x.setAttribute('aria-label', 'Close');
+        var x = closeButton();
         x.addEventListener('click', function () { closeModal(); });
         m.appendChild(x);
         m.appendChild(el('h3', null, 'Download season'));
@@ -1805,7 +1900,7 @@
     /* ---------- title-page buttons: Report a problem, Request more seasons ---------- */
 
     function detailButton(cls, icon, label, fn) {
-        var b = el('button', 'button-flat detailButton emby-button har-dbtn ' + cls);
+        var b = el('button', 'button-flat detailButton emby-button har-dbtn ' + (isTv() ? 'show-focus ' : '') + cls);
         b.type = 'button';
         b.title = label;
         b.setAttribute('aria-label', label);
@@ -2082,7 +2177,7 @@
         f.title = 'Trailer: ' + (name || '');
         f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
         f.setAttribute('allowfullscreen', '');
-        var x = el('button', 'har-close', '✕');
+        var x = closeButton();
         x.type = 'button';
         x.setAttribute('aria-label', 'Close trailer');
         x.onclick = closeTrailer;
@@ -3366,7 +3461,7 @@
         if (/^#\/home/i.test(hash) || hash === '' || hash === '#/') tickHome();
     }
 
-    setInterval(tick, 400);
-    setInterval(function () { if (api() && api().accessToken && api().accessToken()) { tickViews(); tickProgress(); tickNotices(); } }, 1000);
+    setInterval(function () { if (!document.hidden) tick(); }, 400);
+    setInterval(function () { if (!document.hidden && api() && api().accessToken && api().accessToken()) { tickViews(); tickProgress(); tickNotices(); } }, 1000);
     window.addEventListener('hashchange', function () { closeModal(true); state.personFor = null; tick(); });
 })();

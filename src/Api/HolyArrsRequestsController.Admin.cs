@@ -172,10 +172,10 @@ public partial class HolyArrsRequestsController
         };
     }
 
-    private ObjectResult? AdminOnly()
+    private ObjectResult? AdminOnly(bool needReady = true)
     {
         var (ok, error) = CheckReady();
-        if (!ok)
+        if (needReady && !ok)
         {
             return StatusCode(503, new { error });
         }

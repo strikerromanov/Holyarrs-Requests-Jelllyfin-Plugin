@@ -9,6 +9,14 @@
     "imageUrl": "",
     "versions": [
       {
+        "version": "1.14.0.0",
+        "changelog": "A new settings page with four tabs: Connection (with a Test connection button), People, Display and Notifications. People are chosen from a table and remembered by their Jellyfin account, so renaming someone changes nothing. New rules for everyone or per person: seasons per week, which quality is picked first, and who may report problems. Easier on phones (bigger buttons and text) and on TVs (larger text, and the remote reaches everything on title pages). Your settings carry over.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/strikerromanov/Holyarrs-Requests-Jelllyfin-Plugin/releases/download/v1.14.0.0/holyarrs-requests_1.14.0.0.zip",
+        "checksum": "f0304612e7266efe9b02d3a3ca6cfa0b",
+        "timestamp": "2026-12-23T20:04:15Z"
+      },
+      {
         "version": "1.13.0.0",
         "changelog": "A Download season button on show and season pages, for the people you name in the settings (blank: nobody). It lists the episodes with their sizes and saves the ones you tick to your device, one file each, through Jellyfin's own downloads. Works in browsers; hidden in the TV layout.",
         "targetAbi": "12.0.0.0",

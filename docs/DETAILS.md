@@ -27,7 +27,7 @@ Everything the plugin does, how it behaves, and its API. For installing and sett
   - Who may request.
   - Who needs approval. Their requests wait in Jellyfin, and only go to HolyArrs once an admin approves them in the Requests tab. Admins get a reminder when requests are waiting.
   - Who may request 4K. The 4K choice is hidden for people who may not.
-  - Weekly limits for movies and shows. The request window shows what's left, for example *2 of 3 movie requests left this week*.
+  - Weekly limits for movies, shows and seasons. The request window shows what's left, for example *2 of 3 movie requests left this week*.
   - Admins can always request, never wait for approval and have no limits.
 - **Downloads tab:** live progress, speed and time left for each of your requests while it downloads, refreshed every 3 seconds, plus what finished in the last 2 days. Admins can switch to everyone's downloads. It can be turned off; then downloads show in the Requests tab instead.
 - **Download season:** a button on show and season pages, for the people named in the settings. It lists the episodes with their sizes and saves the ones you tick to your device, one file each. It uses Jellyfin's own downloads, so people also need Jellyfin's download permission.
@@ -47,25 +47,22 @@ Everything the plugin does, how it behaves, and its API. For installing and sett
 - **Tabs:** Requests, Downloads and Calendar are added through [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced)'s tab support. Without Jellyfin Enhanced, buttons in the header open the same views.
 - **If you use Jellyfin Enhanced:** turn off the features that read Sonarr, Radarr and Seerr, since this plugin replaces them with HolyArrs: *Downloads page*, *Calendar page*, **arr links*, **arr tags* and **arr poster progress*.
 - **Every screen size:**
-  - **TV layout and remotes:** arrow keys move between posters and inside the request window. OK selects. Back closes the window without leaving the page. Cards and text are larger for viewing from across the room.
-  - **Phones:** the request window opens as a bottom sheet with the request button always in reach, and tap targets are larger.
+  - **TV layout and remotes:** arrow keys reach everything, including inside the plugin's windows and title pages, with a clear ring around what is selected. OK selects. Back closes the window without leaving the page. Text and buttons are larger for viewing from across the room.
+  - **Phones:** the request window opens as a bottom sheet with the request button always in reach. Buttons are finger-sized, and filters stay on one line that scrolls sideways.
   - **Keyboard:** Tab stays inside the request window, and Esc closes it.
 
 The HolyArrs API key stays on the Jellyfin server. Browsers only talk to Jellyfin, using the signed-in user's own session.
 
 ## Settings
 
-- **HolyArrs address**, as the *Jellyfin server* reaches it. For example `http://holyarrs:6262` on a shared Docker network, or `http://192.168.1.10:6262`.
-- **HolyArrs API key**.
-- **Request rules** for everyone: may request, send straight away or wait for an admin's approval, allow 4K, and movie and show requests per week (0 = no limit).
-- **Rules for each person**, for anyone who needs different rules. Untick *Use the rules above* under their name.
-- **HolyArrs address in a browser** (optional), for the admins' *Manage in HolyArrs* link. Leave it blank if browsers use the same address as the server.
-- **Second HolyArrs** (optional), for example a French one: its address, API key and the Jellyfin user names who should use it. Their searches, requests, download progress, problem reports and notifications go to the second HolyArrs; everyone else keeps the main one. Each HolyArrs keeps its own caches, so title ids never mix.
-- **Who gets a "Download season" button** (optional): Jellyfin user names, `*` for everyone, blank for nobody.
-- **Streaming country** (optional), for *Where to watch* and browsing by service. Blank uses Jellyfin's metadata country.
-- **MDBList API key** (optional), for IMDb, Rotten Tomatoes, Metacritic, Letterboxd and Trakt scores. Get a free key at mdblist.com under Preferences → API.
-- **Notifications** (optional): a Discord webhook, an ntfy topic (with `{user}` for one topic per person) and token, or any webhook address. *Save and send a test message* checks them.
-- **Calendar tab**, **home page rows**, **download progress on posters** and the **Manage in HolyArrs link** can each be turned off.
+The settings page has four tabs.
+
+- **Connection:** the address and API key of your HolyArrs, and of an optional second one (for example a French one). *Test connection* checks what you typed before you save.
+- **People:** default rules for everyone, and a table with one row per person: which HolyArrs they use, default or own rules, and the *Download season* button. People are remembered by their Jellyfin account, so renaming someone changes nothing.
+  - **Rules:** may request, approval needed or not, 4K, problem reports, movies, shows and seasons per week (0 = no limit), and which quality is picked first.
+  - A whole show counts the seasons that aren't in the library or requested yet. *Only new episodes* counts as one season.
+- **Display:** tabs, home page rows, progress bars, the TV channel, language, streaming country and the MDBList key for scores.
+- **Notifications:** Discord, ntfy or any webhook, with a test button. With `{user}` in the ntfy topic, each person gets their own.
 
 ## How requests reach HolyArrs
 
@@ -131,6 +128,7 @@ Every endpoint needs a signed-in Jellyfin user, except `ClientScript`. `Activity
 | `GET /HolyArrsRequests/Watchlist` | My watchlist, with release dates |
 | `POST /HolyArrsRequests/Watchlist` | Add a title (`{kind, tmdbId}`) |
 | `DELETE /HolyArrsRequests/Watchlist?kind=&tmdbId=` | Remove a title |
+| `POST /HolyArrsRequests/Admin/TestConnection` | Admins: `{url, apiKey}`: check that a HolyArrs answers |
 | `POST /HolyArrsRequests/Notify/Test` | Admins: send a test notification |
 | `GET /HolyArrsRequests/Notices` | What changed for you since you last looked (requests and reports) |
 

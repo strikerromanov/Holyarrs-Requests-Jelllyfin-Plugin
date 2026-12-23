@@ -54,8 +54,8 @@ public partial class HolyArrsRequestsController
             var asksTasks = targets.Select(t => FetchJson("/api/v1/asks?limit=500", logger, t)).ToList();
             var reportsTasks = targets.Select(t => FetchJson("/api/v1/reports?limit=200", logger, t)).ToList();
             var log = await ReadLog().ConfigureAwait(false);
-            var held = await ReadStore<List<HeldAsk>>(HeldPath).ConfigureAwait(false);
-            var localReports = await ReadStore<List<ReportEntry>>(ReportsPath).ConfigureAwait(false);
+            var held = await ReadHeld().ConfigureAwait(false);
+            var localReports = await ReadReports().ConfigureAwait(false);
             var watch = await ReadStore<List<WatchEntry>>(WatchPath).ConfigureAwait(false);
             var reasons = await Reasons().ConfigureAwait(false);
             var asksPer = await Task.WhenAll(asksTasks).ConfigureAwait(false);

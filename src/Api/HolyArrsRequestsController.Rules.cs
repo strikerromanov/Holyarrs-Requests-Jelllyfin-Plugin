@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -18,13 +19,13 @@ public partial class HolyArrsRequestsController
         var cfg = Plugin.Instance!.Configuration;
         if (User.IsInRole("Administrator"))
         {
-            return new RequestRules(true, true, true, 0, 0, true);
+            return new RequestRules(true, true, true, 0, 0, true, 0, string.Empty, true);
         }
 
         var own = user is null ? null : cfg.UserRules?.FirstOrDefault(r => string.Equals(r.UserId, user.Id.ToString("N"), StringComparison.OrdinalIgnoreCase));
         return own is null
-            ? new RequestRules(cfg.AllowAllUsers, cfg.DefaultAutoApprove, cfg.DefaultAllow4K, Math.Max(0, cfg.DefaultMovieLimit), Math.Max(0, cfg.DefaultShowLimit), false)
-            : new RequestRules(own.CanRequest, own.AutoApprove, own.Allow4K, Math.Max(0, own.MovieLimit), Math.Max(0, own.ShowLimit), false);
+            ? new RequestRules(cfg.AllowAllUsers, cfg.DefaultAutoApprove, cfg.DefaultAllow4K, Math.Max(0, cfg.DefaultMovieLimit), Math.Max(0, cfg.DefaultShowLimit), false, Math.Max(0, cfg.DefaultSeasonLimit), cfg.DefaultQuality ?? string.Empty, cfg.DefaultCanReport)
+            : new RequestRules(own.CanRequest, own.AutoApprove, own.Allow4K, Math.Max(0, own.MovieLimit), Math.Max(0, own.ShowLimit), false, Math.Max(0, own.SeasonLimit), own.DefaultQuality ?? string.Empty, own.CanReport);
     }
 
     private static bool Is4K(string? quality) =>
@@ -37,11 +38,44 @@ public partial class HolyArrsRequestsController
     {
         var since = DateTime.UtcNow.AddDays(-7);
         var log = await ReadLog().ConfigureAwait(false);
-        var held = await ReadStore<List<HeldAsk>>(HeldPath).ConfigureAwait(false);
+        var held = await ReadHeld().ConfigureAwait(false);
         return log.Where(e => e.Kind == kind && e.At > since && string.Equals(e.User, userName, StringComparison.OrdinalIgnoreCase)).Select(e => e.At)
             .Concat(held.Where(h => h.State == "waiting" && h.Body.Kind == kind && h.At > since && string.Equals(h.User, userName, StringComparison.OrdinalIgnoreCase)).Select(h => h.At))
             .OrderBy(t => t)
             .ToList();
+    }
+
+    /// <summary>Seasons this person requested in the last 7 days (sent or waiting).</summary>
+    private static async Task<int> SeasonsThisWeek(string userName)
+    {
+        var since = DateTime.UtcNow.AddDays(-7);
+        var log = await ReadLog().ConfigureAwait(false);
+        var held = await ReadHeld().ConfigureAwait(false);
+        return log.Where(e => e.Kind == "show" && e.At > since && string.Equals(e.User, userName, StringComparison.OrdinalIgnoreCase)).Sum(e => Math.Max(1, e.SeasonCount))
+            + held.Where(h => h.State == "waiting" && h.Body.Kind == "show" && h.At > since && string.Equals(h.User, userName, StringComparison.OrdinalIgnoreCase)).Sum(h => Math.Max(1, h.Body.SeasonCount));
+    }
+
+    /// <summary>How many seasons a request is for. A whole show counts the seasons that aren't here or requested yet; only new episodes counts as one.</summary>
+    private async Task<int> CountSeasons(AskBody body)
+    {
+        if (body.Kind != "show")
+        {
+            return 0;
+        }
+
+        if (body.FutureOnly)
+        {
+            return 1;
+        }
+
+        if (body.Seasons is { Length: > 0 })
+        {
+            return body.Seasons.Distinct().Count();
+        }
+
+        var show = await Show(body.TmdbId!).ConfigureAwait(false) is OkObjectResult { Value: { } value } ? JsonSerializer.SerializeToNode(value) : null;
+        var missing = (show?["seasons"] as JsonArray)?.Count(s => Int(s?["number"]) > 0 && Str(s?["state"]) is "none" or "partial") ?? 1;
+        return Math.Max(1, missing);
     }
 
     /// <summary>How many requests of a kind are left this week, or null for no limit.</summary>
@@ -69,17 +103,23 @@ public partial class HolyArrsRequestsController
         var parts = new List<string>();
         if (!rules.AutoApprove)
         {
-            parts.Add("An admin approves your requests before they download.");
+            parts.Add("An admin approves your requests before they download");
         }
 
         var (left, limit, _) = await Allowance(rules, userName, kind).ConfigureAwait(false);
         if (left is not null)
         {
             var noun = kind == "movie" ? "movie" : "show";
-            parts.Add($"{left} of {limit} {noun} requests left this week.");
+            parts.Add($"{left} of {limit} {noun} requests left this week");
         }
 
-        return parts.Count == 0 ? null : string.Join(" ", parts);
+        if (kind == "show" && rules.SeasonLimit > 0)
+        {
+            var used = await SeasonsThisWeek(userName).ConfigureAwait(false);
+            parts.Add($"{Math.Max(0, rules.SeasonLimit - used)} of {rules.SeasonLimit} seasons left this week");
+        }
+
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     /// <summary>Checks the rules before a request. Returns an error to send back, or null when it may go ahead.</summary>
@@ -101,6 +141,15 @@ public partial class HolyArrsRequestsController
             var noun = body.Kind == "movie" ? "movie" : "show";
             var when = freesAt is DateTime f ? " The next one frees up " + f.ToLocalTime().ToString("dddd d MMMM, HH:mm") + "." : string.Empty;
             return StatusCode(429, new { error = $"You've used all {limit} {noun} requests for this week.{when}" });
+        }
+
+        if (body.Kind == "show" && rules.SeasonLimit > 0)
+        {
+            var seasonsLeft = Math.Max(0, rules.SeasonLimit - await SeasonsThisWeek(userName).ConfigureAwait(false));
+            if (body.SeasonCount > seasonsLeft)
+            {
+                return StatusCode(429, new { error = $"That's {body.SeasonCount} season{(body.SeasonCount == 1 ? string.Empty : "s")}, and you have {seasonsLeft} of {rules.SeasonLimit} left this week." });
+            }
         }
 
         return null;
@@ -145,7 +194,7 @@ public partial class HolyArrsRequestsController
         }
 
         var by = CurrentUser()?.Username ?? "API key";
-        var held = await ReadStore<List<HeldAsk>>(HeldPath).ConfigureAwait(false);
+        var held = await ReadHeld().ConfigureAwait(false);
         var entry = held.FirstOrDefault(h => h.Id == id && h.State == "waiting");
         if (entry is null)
         {
@@ -241,7 +290,7 @@ public partial class HolyArrsRequestsController
     /// <summary>Waiting and turned-down requests kept in Jellyfin, as rows for the Requests tab.</summary>
     private async Task<List<object>> HeldRows(Jellyfin.Database.Implementations.Entities.User? user, bool everyone, bool isAdmin)
     {
-        var held = await ReadStore<List<HeldAsk>>(HeldPath).ConfigureAwait(false);
+        var held = await ReadHeld().ConfigureAwait(false);
         var myId = user?.Id.ToString("N");
         var rows = new List<object>();
         foreach (var h in held.OrderByDescending(h => h.At))
@@ -297,19 +346,42 @@ public partial class HolyArrsRequestsController
     /// <summary>This person's requests that wait or were turned down in Jellyfin, for notices: "held:id" -> state.</summary>
     private static async Task<Dictionary<string, (string State, string? Name, string? Reason)>> HeldStates(Jellyfin.Database.Implementations.Entities.User user)
     {
-        var held = await ReadStore<List<HeldAsk>>(HeldPath).ConfigureAwait(false);
+        var held = await ReadHeld().ConfigureAwait(false);
         return held.Where(h => string.Equals(h.UserId, user.Id.ToString("N"), StringComparison.OrdinalIgnoreCase))
             .ToDictionary(h => "held:" + h.Id, h => (h.State == "waiting" ? "asked" : "turned_down", h.Body.Name, h.Reason), StringComparer.Ordinal);
+    }
+
+    // Waiting requests, with each person's name as it is now.
+    private static async Task<List<HeldAsk>> ReadHeld()
+    {
+        var held = await ReadStore<List<HeldAsk>>(HeldPath).ConfigureAwait(false);
+        held.ForEach(h => h.User = UserNames.NameOf(h.UserId, h.User));
+        return held;
+    }
+
+    // Problem reports, with each person's name as it is now.
+    private static async Task<List<ReportEntry>> ReadReports()
+    {
+        var reports = await ReadStore<List<ReportEntry>>(ReportsPath).ConfigureAwait(false);
+        reports.ForEach(r => r.User = UserNames.NameOf(r.UserId, r.User));
+        return reports;
+    }
+
+    /// <summary>Adds user ids to requests and reports made before 1.14, so they stay with the person after a rename.</summary>
+    internal static async Task AddUserIds()
+    {
+        await ChangeLog(log => log.ForEach(e => e.UserId ??= UserNames.IdOf(e.User))).ConfigureAwait(false);
+        await UpdateStore<List<ReportEntry>>(ReportsPath, list => list.ForEach(r => r.UserId ??= UserNames.IdOf(r.User))).ConfigureAwait(false);
     }
 
     /// <summary>How many requests wait in Jellyfin for an admin.</summary>
     private static async Task<int> WaitingCount()
     {
-        var held = await ReadStore<List<HeldAsk>>(HeldPath).ConfigureAwait(false);
+        var held = await ReadHeld().ConfigureAwait(false);
         return held.Count(h => h.State == "waiting");
     }
 
-    private sealed record RequestRules(bool CanRequest, bool AutoApprove, bool Allow4K, int MovieLimit, int ShowLimit, bool Admin);
+    private sealed record RequestRules(bool CanRequest, bool AutoApprove, bool Allow4K, int MovieLimit, int ShowLimit, bool Admin, int SeasonLimit, string DefaultQuality, bool CanReport);
 
     public class HeldAsk
     {

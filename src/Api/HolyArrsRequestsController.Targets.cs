@@ -34,7 +34,7 @@ public partial class HolyArrsRequestsController
     internal static HolyArrsTarget? SecondTarget()
     {
         var cfg = Plugin.Instance!.Configuration;
-        if (string.IsNullOrWhiteSpace(cfg.SecondHolyArrsUrl) || string.IsNullOrWhiteSpace(cfg.SecondApiKey) || SecondUserNames().Count == 0)
+        if (string.IsNullOrWhiteSpace(cfg.SecondHolyArrsUrl) || string.IsNullOrWhiteSpace(cfg.SecondApiKey) || cfg.SecondUserIds is not { Length: > 0 })
         {
             return null;
         }
@@ -55,21 +55,16 @@ public partial class HolyArrsRequestsController
         return list;
     }
 
-    /// <summary>The HolyArrs for a Jellyfin user name; the main one unless the name is on the second one's list.</summary>
+    /// <summary>The HolyArrs for a Jellyfin user name; the main one unless they are on the second one's list.</summary>
     internal static HolyArrsTarget TargetFor(string? userName)
     {
-        if (!string.IsNullOrWhiteSpace(userName) && SecondUserNames().Contains(userName.Trim()) && SecondTarget() is { } second)
+        if (UserNames.Contains(Plugin.Instance!.Configuration.SecondUserIds, UserNames.IdOf(userName)) && SecondTarget() is { } second)
         {
             return second;
         }
 
         return MainTarget();
     }
-
-    private static HashSet<string> SecondUserNames() =>
-        (Plugin.Instance!.Configuration.SecondUsers ?? string.Empty)
-            .Split(new[] { ',', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>One HolyArrs: where it is, its key, and its caches.</summary>
     internal sealed record HolyArrsTarget(string Key, string Url, string ApiKey, string WebUrl, string Name)

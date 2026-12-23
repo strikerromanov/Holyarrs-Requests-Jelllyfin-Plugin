@@ -39,9 +39,8 @@ public partial class HolyArrsRequestsController
     /// <summary>Who sees the "Download season" button. Jellyfin itself still checks every download.</summary>
     private static bool MayUseSeasonDownload(string? userName)
     {
-        var names = (Plugin.Instance!.Configuration.SeasonDownloadUsers ?? string.Empty)
-            .Split(new[] { ',', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return names.Contains("*") || (userName is not null && names.Contains(userName, StringComparer.OrdinalIgnoreCase));
+        var cfg = Plugin.Instance!.Configuration;
+        return cfg.SeasonDownloadEveryone || UserNames.Contains(cfg.SeasonDownloadUserIds, UserNames.IdOf(userName));
     }
 
     /// <summary>Upcoming (and recent) episodes and movie release dates of titles HolyArrs keeps.</summary>

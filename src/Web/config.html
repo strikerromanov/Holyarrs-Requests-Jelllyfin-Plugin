@@ -6,163 +6,180 @@
 </head>
 <body>
 <div id="holyArrsRequestsConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
+    <style>
+        #holyArrsRequestsConfigPage .hc-tabs { display: flex; flex-wrap: wrap; margin: 1em 0 1.6em; border-bottom: 1px solid rgba(128,128,128,.35); }
+        #holyArrsRequestsConfigPage .hc-tab { background: none; border: 0; border-bottom: .18em solid transparent; margin: 0 0 -1px; padding: .75em 1.1em; font: inherit; color: inherit; opacity: .7; cursor: pointer; }
+        #holyArrsRequestsConfigPage .hc-tab:hover { opacity: 1; }
+        #holyArrsRequestsConfigPage .hc-tab[aria-selected=true] { opacity: 1; font-weight: 600; border-bottom-color: #00a4dc; }
+        #holyArrsRequestsConfigPage .hc-tab:focus-visible { outline: .15em solid #00a4dc; outline-offset: -.2em; }
+        #holyArrsRequestsConfigPage .hc-panel[hidden], #holyArrsRequestsConfigPage [hidden] { display: none !important; }
+        #holyArrsRequestsConfigPage .hc-card { padding: 1em 1.2em .6em; margin: 0 0 1.4em; border-radius: .5em; background: rgba(128,128,128,.1); }
+        #holyArrsRequestsConfigPage .hc-card h3 { margin: 0 0 .8em; font-size: 1.15em; }
+        #holyArrsRequestsConfigPage .hc-card > p { margin: 0 0 1em; }
+        #holyArrsRequestsConfigPage .hc-row { display: flex; flex-wrap: wrap; margin: 0 -.6em; }
+        #holyArrsRequestsConfigPage .hc-row > * { flex: 1 1 10.5em; margin-left: .6em; margin-right: .6em; }
+        #holyArrsRequestsConfigPage .hc-test { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 .8em; }
+        #holyArrsRequestsConfigPage .hc-result { margin-left: .8em; }
+        #holyArrsRequestsConfigPage .hc-ok { color: #4caf50; }
+        #holyArrsRequestsConfigPage .hc-bad { color: #ef5350; }
+        #holyArrsRequestsConfigPage table { width: 100%; border-collapse: collapse; }
+        #holyArrsRequestsConfigPage th { text-align: left; font-weight: 600; font-size: .85em; opacity: .75; padding: .4em .6em; }
+        #holyArrsRequestsConfigPage td { padding: .5em .6em; vertical-align: middle; border-top: 1px solid rgba(128,128,128,.25); }
+        #holyArrsRequestsConfigPage td.hc-own { border-top: 0; padding: 0 .6em .8em; }
+        #holyArrsRequestsConfigPage .hc-season .checkboxContainer { margin: 0; }
+        #holyArrsRequestsConfigPage .checkboxContainer { flex-direction: column; align-items: flex-start; }
+        #holyArrsRequestsConfigPage .checkboxContainer .fieldDescription { margin: .1em 0 0; padding-left: 2.3em; }
+        #holyArrsRequestsConfigPage .hc-ownbox .checkboxContainer { margin-bottom: 1em; }
+        #holyArrsRequestsConfigPage .hc-name { font-weight: 600; }
+        #holyArrsRequestsConfigPage .hc-tag { font-size: .75em; font-weight: 400; margin-left: .5em; padding: .1em .55em; border-radius: 1em; background: rgba(128,128,128,.3); }
+        #holyArrsRequestsConfigPage .hc-sum { font-size: .85em; opacity: .75; margin-top: .25em; }
+        #holyArrsRequestsConfigPage .hc-ownbox { padding: .8em 1em .2em; border-radius: .4em; background: rgba(128,128,128,.12); }
+        @media (max-width: 45em) {
+            #holyArrsRequestsConfigPage .hc-tab { padding: .7em .7em; }
+            #holyArrsRequestsConfigPage thead { display: none; }
+            #holyArrsRequestsConfigPage tr, #holyArrsRequestsConfigPage td { display: block; }
+            #holyArrsRequestsConfigPage td { border-top: 0; padding: .3em 0; }
+            #holyArrsRequestsConfigPage tr.hc-person { border-top: 1px solid rgba(128,128,128,.25); padding: .6em 0 .3em; }
+            #holyArrsRequestsConfigPage td[data-label]:before { content: attr(data-label); display: block; font-size: .8em; opacity: .7; margin-bottom: .2em; }
+        }
+    </style>
     <div data-role="content">
         <div class="content-primary">
-            <form id="holyArrsRequestsConfigForm">
-                <h2>HolyArrs Requests</h2>
-                <p>Request from HolyArrs inside Jellyfin, follow downloads in the Requests tab, and see what's coming in the Calendar tab. No Seerr, Sonarr or Radarr needed.</p>
-                <div class="inputContainer">
-                    <input is="emby-input" type="text" id="HolyArrsUrl" label="HolyArrs address (as this server reaches it)" />
-                    <div class="fieldDescription">For example http://192.168.1.99:6262</div>
+            <form id="holyArrsRequestsConfigForm" novalidate>
+                <h2 style="margin-bottom:.2em">HolyArrs Requests</h2>
+                <div class="hc-tabs" role="tablist" aria-label="Settings">
+                    <button type="button" class="hc-tab" role="tab" id="hcTabConnection" aria-controls="hcConnection">Connection</button>
+                    <button type="button" class="hc-tab" role="tab" id="hcTabPeople" aria-controls="hcPeople">People</button>
+                    <button type="button" class="hc-tab" role="tab" id="hcTabDisplay" aria-controls="hcDisplay">Display</button>
+                    <button type="button" class="hc-tab" role="tab" id="hcTabNotifications" aria-controls="hcNotifications">Notifications</button>
                 </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="text" id="HolyArrsWebUrl" label="HolyArrs address in a browser (optional)" />
-                    <div class="fieldDescription">Used for the admins' "Manage in HolyArrs" link. Leave blank if it's the same as above.</div>
+
+                <div class="hc-panel" role="tabpanel" id="hcConnection" aria-labelledby="hcTabConnection">
+                    <div class="hc-card">
+                        <h3>HolyArrs</h3>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="text" id="HolyArrsUrl" label="Address, as this server reaches it" />
+                            <div class="fieldDescription">For example http://192.168.1.10:6262</div>
+                        </div>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="password" id="ApiKey" label="API key" autocomplete="off" />
+                            <div class="fieldDescription">Stays on the server. Browsers of other people never see it.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="text" id="HolyArrsWebUrl" label="Address in a browser (optional)" />
+                            <div class="fieldDescription">For the "Manage in HolyArrs" link. Leave blank if it's the same.</div>
+                        </div>
+                        <div class="hc-test">
+                            <button is="emby-button" type="button" class="raised hc-testbtn" data-url="HolyArrsUrl" data-key="ApiKey"><span>Test connection</span></button>
+                            <span class="hc-result" role="status"></span>
+                        </div>
+                    </div>
+                    <div class="hc-card">
+                        <h3>Second HolyArrs (optional)</h3>
+                        <p class="fieldDescription">For example a French one. Choose who uses it in the People tab; everyone else uses the first.</p>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="text" id="SecondName" label="Name" />
+                            <div class="fieldDescription">For example French.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="text" id="SecondHolyArrsUrl" label="Address, as this server reaches it" />
+                        </div>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="password" id="SecondApiKey" label="API key" autocomplete="off" />
+                        </div>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="text" id="SecondHolyArrsWebUrl" label="Address in a browser (optional)" />
+                        </div>
+                        <div class="hc-test">
+                            <button is="emby-button" type="button" class="raised hc-testbtn" data-url="SecondHolyArrsUrl" data-key="SecondApiKey"><span>Test connection</span></button>
+                            <span class="hc-result" role="status"></span>
+                        </div>
+                    </div>
                 </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="password" id="ApiKey" label="HolyArrs API key" autocomplete="off" />
-                    <div class="fieldDescription">Stays on the server. Browsers never see it.</div>
+
+                <div class="hc-panel" role="tabpanel" id="hcPeople" aria-labelledby="hcTabPeople" hidden>
+                    <div class="hc-card" id="hcDefaults">
+                        <h3>Default rules</h3>
+                        <p class="fieldDescription">For everyone without their own rules. Admins can always request, without approval or limits.</p>
+                        <div id="hcDefaultRules"></div>
+                        <div class="fieldDescription" style="margin:0 0 .8em">A week is the last 7 days, and 0 means no limit. A whole show counts the seasons you don't have yet.</div>
+                    </div>
+                    <div class="hc-card">
+                        <h3>People</h3>
+                        <div class="checkboxContainer">
+                            <label><input is="emby-checkbox" type="checkbox" id="SeasonDownloadEveryone" /><span>Everyone gets the "Download season" button</span></label>
+                            <div class="fieldDescription">People also need Jellyfin's own "Allow media downloads" permission.</div>
+                        </div>
+                        <div id="hcUsers"><p class="fieldDescription">Loading people…</p></div>
+                    </div>
                 </div>
-                <h3 class="sectionTitle">Second HolyArrs (optional)</h3>
-                <p class="fieldDescription">For example a French HolyArrs. The people listed here search and request there; everyone else uses the HolyArrs above.</p>
-                <div class="inputContainer">
-                    <input is="emby-input" type="text" id="SecondName" label="Name" />
-                    <div class="fieldDescription">Only for you, e.g. French.</div>
+
+                <div class="hc-panel" role="tabpanel" id="hcDisplay" aria-labelledby="hcTabDisplay" hidden>
+                    <div class="hc-card">
+                        <h3>What people see</h3>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowDownloadsTab" /><span>Downloads tab</span></label><div class="fieldDescription">Live speed and time left for each person's downloads.</div></div>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowCalendar" /><span>Calendar tab</span></label><div class="fieldDescription">Upcoming episodes and movie release dates.</div></div>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowHomeRows" /><span>Home page rows</span></label><div class="fieldDescription">"Coming to your library" and "Your watchlist".</div></div>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowPosterProgress" /><span>Download progress on posters and title pages</span></label></div>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowAdminLink" /><span>"Manage in HolyArrs" link (admins only)</span></label></div>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableChannel" /><span>HolyArrs channel for TV apps</span></label><div class="fieldDescription">For apps that can't show these pages, such as Android TV and Swiftfin.</div></div>
+                    </div>
+                    <div class="hc-card">
+                        <h3>Language and country</h3>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="Language">Language</label>
+                            <select is="emby-select" id="Language" class="emby-select-withcolor emby-select">
+                                <option value="auto">Automatic: each person's Jellyfin display language</option>
+                                <option value="en">English for everyone</option>
+                                <option value="fr">Français pour tout le monde</option>
+                            </select>
+                            <div class="fieldDescription">On TV apps, Automatic uses French for people with French audio, or who use a second HolyArrs named French.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="text" id="StreamingRegion" maxlength="2" label="Streaming country (two letters, optional)" />
+                            <div class="fieldDescription">For "Where to watch", for example BE or US. Leave blank to use Jellyfin's metadata country.</div>
+                        </div>
+                    </div>
+                    <div class="hc-card">
+                        <h3>Scores</h3>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="password" id="MdbListApiKey" label="MDBList API key (optional)" autocomplete="off" />
+                            <div class="fieldDescription">Adds IMDb, Rotten Tomatoes, Metacritic, Letterboxd and Trakt scores. Get a free key at mdblist.com (Preferences, API).</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="text" id="SecondHolyArrsUrl" label="Second HolyArrs address (as this server reaches it)" />
-                    <div class="fieldDescription">For example http://192.168.1.99:6263</div>
+
+                <div class="hc-panel" role="tabpanel" id="hcNotifications" aria-labelledby="hcTabNotifications" hidden>
+                    <div class="hc-card">
+                        <h3>What to send</h3>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="NotifyMembers" /><span>People's request updates</span></label><div class="fieldDescription">Approved, turned down, ready to watch, and watchlist titles that come out.</div></div>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="NotifyAdmins" /><span>Admin messages</span></label><div class="fieldDescription">Requests waiting for approval and new problem reports.</div></div>
+                    </div>
+                    <div class="hc-card">
+                        <h3>Where to send it</h3>
+                        <p class="fieldDescription">Fill in any of these. Messages go out within a couple of minutes.</p>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="url" id="NotifyDiscordUrl" label="Discord webhook address" autocomplete="off" />
+                            <div class="fieldDescription">In Discord: channel settings, Integrations, Webhooks, New Webhook, Copy Webhook URL.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="url" id="NotifyNtfyUrl" label="ntfy topic address" autocomplete="off" />
+                            <div class="fieldDescription">For example https://ntfy.sh/my-requests. With {user} in it, like https://ntfy.sh/movies-{user}, each person gets their own topic and admin messages go to the topic for "admin".</div>
+                        </div>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="password" id="NotifyNtfyToken" label="ntfy access token (optional)" autocomplete="off" />
+                        </div>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="url" id="NotifyWebhookUrl" label="Other webhook address" autocomplete="off" />
+                            <div class="fieldDescription">Gets a JSON POST for each message: event, title, message, user, kind, tmdbId, poster.</div>
+                        </div>
+                        <div class="hc-test">
+                            <button is="emby-button" type="button" id="harNotifyTest" class="raised"><span>Save and send a test</span></button>
+                            <span id="harNotifyResult" class="hc-result" role="status"></span>
+                        </div>
+                    </div>
                 </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="text" id="SecondHolyArrsWebUrl" label="Second HolyArrs address in a browser (optional)" />
-                </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="password" id="SecondApiKey" label="Second HolyArrs API key" autocomplete="off" />
-                </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="text" id="SecondUsers" label="Who uses it (Jellyfin user names)" />
-                    <div class="fieldDescription">Comma separated, e.g. anna, marc</div>
-                </div>
-                <h3 class="sectionTitle">Request rules</h3>
-                <p class="fieldDescription">These apply to everyone who doesn't have their own rules below. Admins can always request, never wait for approval and have no limits.</p>
-                <div class="checkboxContainer">
-                    <label>
-                        <input is="emby-checkbox" type="checkbox" id="AllowAllUsers" />
-                        <span>Everyone may request (otherwise only admins and people given their own rules)</span>
-                    </label>
-                </div>
-                <div class="checkboxContainer">
-                    <label>
-                        <input is="emby-checkbox" type="checkbox" id="DefaultAutoApprove" />
-                        <span>Send requests to HolyArrs straight away (otherwise an admin approves them in the Requests tab first)</span>
-                    </label>
-                </div>
-                <div class="checkboxContainer">
-                    <label>
-                        <input is="emby-checkbox" type="checkbox" id="DefaultAllow4K" />
-                        <span>Allow 4K requests</span>
-                    </label>
-                </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="number" min="0" max="999" id="DefaultMovieLimit" label="Movie requests per week (0 = no limit)" />
-                </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="number" min="0" max="999" id="DefaultShowLimit" label="Show requests per week (0 = no limit)" />
-                    <div class="fieldDescription">A week is the last 7 days. Each request counts once, whatever the number of seasons.</div>
-                </div>
-                <h3 class="sectionTitle">Rules for each person</h3>
-                <div id="harUsers"><p class="fieldDescription">Loading users…</p></div>
-                <h3 class="sectionTitle">Notifications</h3>
-                <p class="fieldDescription">Messages outside Jellyfin when a request is approved, turned down or ready to watch, when a watchlist title comes out, and (for admins) when a request waits for approval or someone reports a problem. Fill in any of these; leave all blank for no messages. People always see notices inside Jellyfin.</p>
-                <div class="inputContainer">
-                    <input is="emby-input" type="url" id="NotifyDiscordUrl" label="Discord webhook address" autocomplete="off" />
-                    <div class="fieldDescription">In Discord: channel settings, Integrations, Webhooks, New Webhook, Copy Webhook URL.</div>
-                </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="url" id="NotifyNtfyUrl" label="ntfy topic address" autocomplete="off" />
-                    <div class="fieldDescription">For example https://ntfy.sh/my-requests. Put {user} in it, like https://ntfy.sh/movies-{user}, to give each person their own topic; admin messages then go to the topic for "admin".</div>
-                </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="password" id="NotifyNtfyToken" label="ntfy access token (optional)" autocomplete="off" />
-                </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="url" id="NotifyWebhookUrl" label="Other webhook address (optional)" autocomplete="off" />
-                    <div class="fieldDescription">Gets a JSON POST for each message: event, title, message, user, kind, tmdbId, poster.</div>
-                </div>
-                <div class="checkboxContainer">
-                    <label>
-                        <input is="emby-checkbox" type="checkbox" id="NotifyMembers" />
-                        <span>Send people's request updates (approved, turned down, ready to watch, watchlist titles out)</span>
-                    </label>
-                </div>
-                <div class="checkboxContainer">
-                    <label>
-                        <input is="emby-checkbox" type="checkbox" id="NotifyAdmins" />
-                        <span>Send admin messages (requests waiting for approval, problem reports)</span>
-                    </label>
-                </div>
-                <div style="margin:.5em 0 1.5em">
-                    <button is="emby-button" type="button" id="harNotifyTest" class="raised"><span>Save and send a test message</span></button>
-                    <div id="harNotifyResult" class="fieldDescription"></div>
-                </div>
-                <h3 class="sectionTitle">Extras</h3>
-                <div class="inputContainer">
-                    <input is="emby-input" type="password" id="MdbListApiKey" label="MDBList API key (optional)" autocomplete="off" />
-                    <div class="fieldDescription">Shows IMDb, Rotten Tomatoes, Metacritic, Letterboxd and Trakt scores on title pages and posters. Get a free key at mdblist.com (Preferences, API). Scores are saved for a week, so the free daily allowance is plenty.</div>
-                </div>
-                <div class="checkboxContainer">
-                    <label>
-                        <input is="emby-checkbox" type="checkbox" id="ShowHomeRows" />
-                        <span>Show "Coming to your library" and "Your watchlist" rows on the home page</span>
-                    </label>
-                </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="text" id="StreamingRegion" maxlength="2" label="Streaming country (two letters, optional)" />
-                    <div class="fieldDescription">For "Where to watch" and browsing by streaming service, for example BE or US. Leave blank to use Jellyfin's metadata country.</div>
-                </div>
-                <div class="checkboxContainer">
-                    <label>
-                        <input is="emby-checkbox" type="checkbox" id="ShowCalendar" />
-                        <span>Show the Calendar tab (upcoming episodes and movie release dates)</span>
-                    </label>
-                </div>
-                <div class="checkboxContainer">
-                    <label>
-                        <input is="emby-checkbox" type="checkbox" id="ShowPosterProgress" />
-                        <span>Show download progress on posters and title pages</span>
-                    </label>
-                </div>
-                <div class="checkboxContainer">
-                    <label>
-                        <input is="emby-checkbox" type="checkbox" id="ShowAdminLink" />
-                        <span>Show admins a "Manage in HolyArrs" link on movie and show pages</span>
-                    </label>
-                </div>
-                <div class="checkboxContainer">
-                    <label>
-                        <input is="emby-checkbox" type="checkbox" id="ShowDownloadsTab" />
-                        <span>Downloads tab: live speed and time left for each person's downloads</span>
-                    </label>
-                </div>
-                <div class="inputContainer">
-                    <input is="emby-input" type="text" id="SeasonDownloadUsers" label="Who gets a &quot;Download season&quot; button (Jellyfin user names)" />
-                    <div class="fieldDescription">Comma separated. * for everyone, blank for nobody. They also need Jellyfin's own "Allow media downloads" permission.</div>
-                </div>
-                <div class="checkboxContainer">
-                    <label>
-                        <input is="emby-checkbox" type="checkbox" id="EnableChannel" />
-                        <span>"HolyArrs" channel, to browse, request and follow downloads in apps without these pages (Android TV, LG, Swiftfin)</span>
-                    </label>
-                </div>
-                <div class="selectContainer">
-                    <label class="selectLabel" for="Language">Language</label>
-                    <select is="emby-select" id="Language" class="emby-select-withcolor emby-select">
-                        <option value="auto">Automatic: each person's Jellyfin display language</option>
-                        <option value="en">English for everyone</option>
-                        <option value="fr">Français pour tout le monde</option>
-                    </select>
-                    <div class="fieldDescription">Automatic uses French for people whose Jellyfin is in French. The channel uses French for people with French audio, or who use a second HolyArrs named French.</div>
-                </div>
+
                 <div>
                     <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
                 </div>
@@ -173,99 +190,217 @@
         (function () {
             var pluginId = '6f1b7c1e-3a52-4c1d-9b7e-4a1d2b0c7e11';
             var page = document.querySelector('#holyArrsRequestsConfigPage');
-            var RULE_BOXES = [['CanRequest', 'May request'], ['AutoApprove', 'Requests go to HolyArrs straight away (no approval needed)'], ['Allow4K', 'May request 4K']];
-            function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+            var form = page.querySelector('#holyArrsRequestsConfigForm');
+            var CHECKS = ['ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'ShowDownloadsTab', 'EnableChannel', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'];
+            var TEXTS = ['HolyArrsUrl', 'HolyArrsWebUrl', 'ApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey',
+                'NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey'];
+            // [rule, its name in the default rules, words]
+            var BOXES = [['CanRequest', 'AllowAllUsers', 'May request'], ['AutoApprove', 'DefaultAutoApprove', 'No approval needed'],
+                ['Allow4K', 'DefaultAllow4K', 'May request 4K'], ['CanReport', 'DefaultCanReport', 'May report problems']];
+            var LIMITS = [['MovieLimit', 'DefaultMovieLimit', 'Movies per week'], ['ShowLimit', 'DefaultShowLimit', 'Shows per week'], ['SeasonLimit', 'DefaultSeasonLimit', 'Seasons per week']];
+            var loaded = false, loadedUsers = false;
+
+            function $(s, el) { return (el || page).querySelector(s); }
+            function all(s, el) { return [].slice.call((el || page).querySelectorAll(s)); }
+            function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
             function num(v) { var n = parseInt(v, 10); return isNaN(n) || n < 0 ? 0 : Math.min(n, 999); }
+            function plain(id) { return String(id || '').replace(/-/g, '').toLowerCase(); }
+            function post(path, body) {
+                return fetch(ApiClient.getUrl(path), { method: 'POST', body: body ? JSON.stringify(body) : undefined,
+                    headers: { 'Authorization': 'MediaBrowser Token="' + ApiClient.accessToken() + '"', 'Accept': 'application/json', 'Content-Type': 'application/json' } })
+                    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'Error ' + r.status); return j; }); });
+            }
+
+            /* ---------- tabs ---------- */
+            var tabs = all('.hc-tab');
+            function showTab(t, focus) {
+                tabs.forEach(function (x) {
+                    var on = x === t;
+                    x.setAttribute('aria-selected', on ? 'true' : 'false');
+                    x.tabIndex = on ? 0 : -1;
+                    $('#' + x.getAttribute('aria-controls')).hidden = !on;
+                });
+                if (focus) t.focus();
+            }
+            tabs.forEach(function (t, i) {
+                t.addEventListener('click', function () { showTab(t); });
+                t.addEventListener('keydown', function (e) {
+                    var to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+                    if (to === null) return;
+                    e.preventDefault();
+                    showTab(tabs[(to + tabs.length) % tabs.length], true);
+                });
+            });
+            showTab(tabs[0]);
+
+            /* ---------- rules: the same fields for the defaults and for one person ---------- */
+            function rulesHtml(v) {
+                return '<div class="hc-row">' + BOXES.map(function (b) {
+                    return '<div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" data-k="' + b[0] + '"' + (v[b[0]] ? ' checked' : '') + ' /><span>' + b[2] + '</span></label></div>';
+                }).join('') + '</div><div class="hc-row">' + LIMITS.map(function (l) {
+                    return '<div class="inputContainer"><input is="emby-input" type="number" min="0" max="999" data-k="' + l[0] + '" label="' + l[2] + '" value="' + num(v[l[0]]) + '" /></div>';
+                }).join('') + '<div class="selectContainer"><label class="selectLabel">Quality picked first</label><select is="emby-select" data-k="DefaultQuality" aria-label="Quality picked first" class="emby-select-withcolor emby-select">'
+                    + [['', 'As in HolyArrs'], ['standard', 'Standard'], ['4k', '4K']].map(function (o) { return '<option value="' + o[0] + '"' + ((v.DefaultQuality || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('')
+                    + '</select></div></div>';
+            }
+            function readRules(box) {
+                var r = {};
+                all('[data-k]', box).forEach(function (i) { r[i.getAttribute('data-k')] = i.type === 'checkbox' ? i.checked : i.tagName === 'SELECT' ? i.value : num(i.value); });
+                return r;
+            }
+            function defaultsOf(config) {
+                var v = { DefaultQuality: config.DefaultQuality || '' };
+                BOXES.forEach(function (b) { v[b[0]] = config[b[1]] !== false; });
+                LIMITS.forEach(function (l) { v[l[0]] = num(config[l[1]]); });
+                return v;
+            }
+            function words(r) {
+                if (!r.CanRequest) return 'May not request' + (r.CanReport ? '' : ', no problem reports');
+                var w = [r.AutoApprove ? 'No approval' : 'Needs approval'];
+                if (!r.Allow4K) w.push('no 4K');
+                if (r.MovieLimit) w.push(r.MovieLimit + ' movies a week');
+                if (r.ShowLimit) w.push(r.ShowLimit + ' shows a week');
+                if (r.SeasonLimit) w.push(r.SeasonLimit + ' seasons a week');
+                if (r.DefaultQuality === '4k' && r.Allow4K) w.push('4K first');
+                if (r.DefaultQuality === 'standard') w.push('Standard first');
+                if (!r.CanReport) w.push('no problem reports');
+                return w.join(', ');
+            }
+
+            /* ---------- people ---------- */
             function renderUsers(config, users) {
-                var box = page.querySelector('#harUsers');
-                var rules = {};
-                (config.UserRules || []).forEach(function (r) { rules[(r.UserId || '').toLowerCase()] = r; });
-                var html = '';
-                var admins = [];
+                var rules = {}, second = {}, season = {}, def = defaultsOf(config);
+                (config.UserRules || []).forEach(function (r) { rules[plain(r.UserId)] = r; });
+                (config.SecondUserIds || []).forEach(function (i) { second[plain(i)] = true; });
+                (config.SeasonDownloadUserIds || []).forEach(function (i) { season[plain(i)] = true; });
+                $('#hcDefaultRules').innerHTML = rulesHtml(def);
+                var html = '<table><thead><tr><th scope="col">Person</th><th scope="col" class="hc-second">HolyArrs</th><th scope="col">Rules</th><th scope="col" class="hc-season">Download season</th></tr></thead><tbody>';
                 users.sort(function (a, b) { return a.Name.localeCompare(b.Name); }).forEach(function (u) {
-                    if (u.Policy && u.Policy.IsAdministrator) { admins.push(u.Name); return; }
-                    var id = u.Id.replace(/-/g, '').toLowerCase();
-                    var r = rules[id];
-                    var def = { CanRequest: true, AutoApprove: config.DefaultAutoApprove !== false, Allow4K: config.DefaultAllow4K !== false, MovieLimit: config.DefaultMovieLimit || 0, ShowLimit: config.DefaultShowLimit || 0 };
-                    var v = r || def;
-                    html += '<div class="har-user" data-id="' + id + '" style="margin:1em 0 1.5em;padding:.8em 1em;border-radius:.4em;background:rgba(128,128,128,.12)">'
-                        + '<h4 style="margin:.2em 0 .5em">' + esc(u.Name) + '</h4>'
-                        + '<div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" class="har-def"' + (r ? '' : ' checked') + ' /><span>Use the rules above</span></label></div>'
-                        + '<div class="har-own"' + (r ? '' : ' style="display:none"') + '>'
-                        + RULE_BOXES.map(function (b) { return '<div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" data-k="' + b[0] + '"' + (v[b[0]] ? ' checked' : '') + ' /><span>' + b[1] + '</span></label></div>'; }).join('')
-                        + '<div class="inputContainer"><input is="emby-input" type="number" min="0" max="999" data-k="MovieLimit" label="Movie requests per week (0 = no limit)" value="' + num(v.MovieLimit) + '" /></div>'
-                        + '<div class="inputContainer"><input is="emby-input" type="number" min="0" max="999" data-k="ShowLimit" label="Show requests per week (0 = no limit)" value="' + num(v.ShowLimit) + '" /></div>'
-                        + '</div></div>';
+                    var id = plain(u.Id), admin = !!(u.Policy && u.Policy.IsAdministrator), r = rules[id], n = esc(u.Name);
+                    html += '<tr class="hc-person" data-id="' + id + '"' + (admin ? ' data-admin="1"' : '') + '><td class="hc-name">' + n + (admin ? '<span class="hc-tag">Admin</span>' : '') + '</td>'
+                        + '<td class="hc-second" data-label="HolyArrs"><select is="emby-select" class="hc-which emby-select-withcolor emby-select" aria-label="HolyArrs for ' + n + '"><option value="">Main</option><option value="2"' + (second[id] ? ' selected' : '') + '>Second</option></select></td>'
+                        + '<td data-label="Rules">' + (admin ? '<span class="hc-sum">No approval or limits</span>'
+                            : '<select is="emby-select" class="hc-mode emby-select-withcolor emby-select" aria-label="Rules for ' + n + '"><option value="">Default rules</option><option value="own"' + (r ? ' selected' : '') + '>Own rules</option></select><div class="hc-sum"></div>') + '</td>'
+                        + '<td class="hc-season" data-label="Download season"><div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" class="hc-dl" aria-label="Download season for ' + n + '"' + (season[id] ? ' checked' : '') + ' /><span></span></label></div></td></tr>';
+                    if (!admin) {
+                        var v = {};
+                        Object.keys(def).forEach(function (k) { v[k] = r && r[k] !== undefined ? r[k] : def[k]; });
+                        html += '<tr class="hc-ownrow" data-for="' + id + '"' + (r ? '' : ' hidden') + '><td class="hc-own" colspan="4"><div class="hc-ownbox">' + rulesHtml(v) + '</div></td></tr>';
+                    }
                 });
-                if (!html) html = '<p class="fieldDescription">Everyone else on this server is an admin.</p>';
-                if (admins.length) html += '<p class="fieldDescription">Admins (no rules apply): ' + esc(admins.join(', ')) + '</p>';
-                box.innerHTML = html;
-                box.querySelectorAll('.har-def').forEach(function (cb) {
-                    cb.addEventListener('change', function () { cb.closest('.har-user').querySelector('.har-own').style.display = cb.checked ? 'none' : ''; });
+                $('#hcUsers').innerHTML = html + '</tbody></table>';
+                refreshPeople();
+            }
+            function ownRow(row) { return $('.hc-ownrow[data-for="' + row.getAttribute('data-id') + '"]'); }
+            function refreshPeople() {
+                var hasSecond = !!$('#SecondHolyArrsUrl').value.trim(), name = $('#SecondName').value.trim() || 'Second';
+                var everyone = $('#SeasonDownloadEveryone').checked, def = readRules($('#hcDefaultRules'));
+                all('.hc-second').forEach(function (c) { c.hidden = !hasSecond; });
+                all('.hc-which option[value="2"]').forEach(function (o) { o.textContent = name; });
+                all('.hc-season').forEach(function (c) { c.hidden = everyone; });
+                all('.hc-person').forEach(function (row) {
+                    var mode = $('.hc-mode', row);
+                    if (!mode) return;
+                    var own = mode.value === 'own';
+                    ownRow(row).hidden = !own;
+                    $('.hc-sum', row).textContent = words(own ? readRules(ownRow(row)) : def);
                 });
             }
-            function readUsers() {
-                var out = [];
-                page.querySelectorAll('#harUsers .har-user').forEach(function (row) {
-                    if (row.querySelector('.har-def').checked) return;
-                    var r = { UserId: row.getAttribute('data-id') };
-                    row.querySelectorAll('[data-k]').forEach(function (i) { r[i.getAttribute('data-k')] = i.type === 'checkbox' ? i.checked : num(i.value); });
-                    out.push(r);
+            page.querySelector('#hcPeople').addEventListener('change', function (e) {
+                // Switching to own rules starts from the defaults as they are now.
+                if (e.target.classList.contains('hc-mode') && e.target.value === 'own' && !e.target.dataset.had) {
+                    e.target.dataset.had = '1';
+                    var row = e.target.closest('.hc-person');
+                    if (!row.dataset.saved) fill(ownRow(row), readRules($('#hcDefaultRules')));
+                }
+                if (loadedUsers) refreshPeople();
+            });
+            function fill(box, v) { all('[data-k]', box).forEach(function (i) { var k = i.getAttribute('data-k'); if (i.type === 'checkbox') i.checked = !!v[k]; else i.value = v[k]; }); }
+            ['SecondHolyArrsUrl', 'SecondName'].forEach(function (k) { $('#' + k).addEventListener('input', function () { if (loadedUsers) refreshPeople(); }); });
+
+            function readPeople(config) {
+                var def = readRules($('#hcDefaultRules'));
+                BOXES.forEach(function (b) { config[b[1]] = def[b[0]]; });
+                LIMITS.forEach(function (l) { config[l[1]] = def[l[0]]; });
+                config.DefaultQuality = def.DefaultQuality;
+                config.SeasonDownloadEveryone = $('#SeasonDownloadEveryone').checked;
+                config.SecondUserIds = [];
+                config.SeasonDownloadUserIds = [];
+                config.UserRules = [];
+                all('.hc-person').forEach(function (row) {
+                    var id = row.getAttribute('data-id'), mode = $('.hc-mode', row);
+                    if ($('.hc-which', row).value === '2') config.SecondUserIds.push(id);
+                    if ($('.hc-dl', row).checked) config.SeasonDownloadUserIds.push(id);
+                    if (mode && mode.value === 'own') { var r = readRules(ownRow(row)); r.UserId = id; config.UserRules.push(r); }
                 });
-                return out;
             }
-            var loadedUsers = false;
+
+            /* ---------- load and save ---------- */
             page.addEventListener('pageshow', function () {
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(pluginId).then(function (config) {
-                    page.querySelector('#HolyArrsUrl').value = config.HolyArrsUrl || '';
-                    page.querySelector('#ApiKey').value = config.ApiKey || '';
-                    page.querySelector('#AllowAllUsers').checked = config.AllowAllUsers !== false;
-                    page.querySelector('#HolyArrsWebUrl').value = config.HolyArrsWebUrl || '';
-                    page.querySelector('#StreamingRegion').value = config.StreamingRegion || '';
-                    ['ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'ShowDownloadsTab', 'EnableChannel', 'DefaultAutoApprove', 'DefaultAllow4K', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'].forEach(function (k) { page.querySelector('#' + k).checked = config[k] !== false; });
-                    ['NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey', 'SecondUsers', 'SeasonDownloadUsers'].forEach(function (k) { page.querySelector('#' + k).value = config[k] || ''; });
-                    page.querySelector('#Language').value = config.Language || 'auto';
-                    page.querySelector('#DefaultMovieLimit').value = num(config.DefaultMovieLimit);
-                    page.querySelector('#DefaultShowLimit').value = num(config.DefaultShowLimit);
-                    return ApiClient.getUsers().then(function (users) { renderUsers(config, users || []); loadedUsers = true; });
+                    TEXTS.forEach(function (k) { $('#' + k).value = config[k] || ''; });
+                    CHECKS.forEach(function (k) { $('#' + k).checked = config[k] !== false; });
+                    $('#StreamingRegion').value = config.StreamingRegion || '';
+                    $('#Language').value = config.Language || 'auto';
+                    $('#SeasonDownloadEveryone').checked = config.SeasonDownloadEveryone === true;
+                    loaded = true;
+                    return ApiClient.getUsers().then(function (users) {
+                        renderUsers(config, users || []);
+                        all('.hc-mode').forEach(function (m) { if (m.value === 'own') m.closest('.hc-person').dataset.saved = '1'; });
+                        loadedUsers = true;
+                    });
                 }).catch(function () {
-                    page.querySelector('#harUsers').innerHTML = '<p class="fieldDescription">Could not load the users.</p>';
+                    $('#hcUsers').innerHTML = '<p class="fieldDescription">Could not load everything. Reload this page before changing people.</p>';
                 }).then(function () { Dashboard.hideLoadingMsg(); });
             });
             function save() {
+                if (!loaded) return Promise.reject(new Error('The settings have not loaded yet. Reload this page.'));
+                var bad = form.querySelector('input:invalid');
+                if (bad) {
+                    var tab = bad.closest('.hc-panel');
+                    if (tab) showTab($('#' + tab.getAttribute('aria-labelledby')));
+                    bad.reportValidity();
+                    return Promise.reject(new Error('Check the marked field.'));
+                }
                 return ApiClient.getPluginConfiguration(pluginId).then(function (config) {
-                    config.HolyArrsUrl = page.querySelector('#HolyArrsUrl').value.trim();
-                    config.ApiKey = page.querySelector('#ApiKey').value.trim();
-                    config.AllowAllUsers = page.querySelector('#AllowAllUsers').checked;
-                    config.HolyArrsWebUrl = page.querySelector('#HolyArrsWebUrl').value.trim();
-                    config.StreamingRegion = page.querySelector('#StreamingRegion').value.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
-                    ['ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'ShowDownloadsTab', 'EnableChannel', 'DefaultAutoApprove', 'DefaultAllow4K', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'].forEach(function (k) { config[k] = page.querySelector('#' + k).checked; });
-                    ['NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey', 'SecondUsers', 'SeasonDownloadUsers'].forEach(function (k) { config[k] = page.querySelector('#' + k).value.trim(); });
-                    config.Language = page.querySelector('#Language').value;
-                    config.DefaultMovieLimit = num(page.querySelector('#DefaultMovieLimit').value);
-                    config.DefaultShowLimit = num(page.querySelector('#DefaultShowLimit').value);
-                    if (loadedUsers) config.UserRules = readUsers();
+                    TEXTS.forEach(function (k) { config[k] = $('#' + k).value.trim(); });
+                    CHECKS.forEach(function (k) { config[k] = $('#' + k).checked; });
+                    config.StreamingRegion = $('#StreamingRegion').value.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
+                    config.Language = $('#Language').value;
+                    // Never overwrite people's settings with an empty list when the people didn't load.
+                    if (loadedUsers) readPeople(config);
                     return ApiClient.updatePluginConfiguration(pluginId, config);
                 });
             }
-            page.querySelector('#holyArrsRequestsConfigForm').addEventListener('submit', function (e) {
+            form.addEventListener('submit', function (e) {
                 e.preventDefault();
                 Dashboard.showLoadingMsg();
-                save().then(Dashboard.processPluginConfigurationUpdateResult, function () { Dashboard.hideLoadingMsg(); });
+                save().then(Dashboard.processPluginConfigurationUpdateResult, function (err) {
+                    Dashboard.hideLoadingMsg();
+                    if (Dashboard.alert && !form.querySelector('input:invalid')) Dashboard.alert('Could not save: ' + ((err && err.message) || 'Error'));
+                });
                 return false;
             });
-            page.querySelector('#harNotifyTest').addEventListener('click', function () {
-                var out = page.querySelector('#harNotifyResult');
-                out.textContent = 'Sending…';
-                save().then(function () {
-                    return fetch(ApiClient.getUrl('HolyArrsRequests/Notify/Test'), { method: 'POST', headers: { 'Authorization': 'MediaBrowser Token="' + ApiClient.accessToken() + '"', 'Accept': 'application/json' } });
-                }).then(function (r) {
-                    return r.json().catch(function () { return {}; }).then(function (j) {
-                        if (!r.ok) { out.textContent = j.error || ('Error ' + r.status); return; }
-                        out.textContent = (j.results || []).map(function (x) { return x.channel + ': ' + (x.ok ? 'sent' : 'failed (' + (x.error || '') + ')'); }).join(' · ');
-                    });
-                }).catch(function (err) { out.textContent = 'Could not send: ' + err.message; });
+
+            /* ---------- tests ---------- */
+            function result(out, ok, text) { out.className = 'hc-result ' + (ok === null ? '' : ok ? 'hc-ok' : 'hc-bad'); out.textContent = text; }
+            all('.hc-testbtn').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    var out = $('.hc-result', b.parentNode);
+                    result(out, null, 'Testing…');
+                    post('HolyArrsRequests/Admin/TestConnection', { url: $('#' + b.dataset.url).value, apiKey: $('#' + b.dataset.key).value })
+                        .then(function (r) { result(out, r.ok, r.message); })
+                        .catch(function (e) { result(out, false, 'Could not test: ' + e.message); });
+                });
+            });
+            $('#harNotifyTest').addEventListener('click', function () {
+                var out = $('#harNotifyResult');
+                result(out, null, 'Sending…');
+                save().then(function () { return post('HolyArrsRequests/Notify/Test'); }).then(function (j) {
+                    var list = j.results || [];
+                    result(out, list.every(function (x) { return x.ok; }), list.map(function (x) { return x.channel + ': ' + (x.ok ? 'sent' : 'failed (' + (x.error || '') + ')'); }).join(' · '));
+                }).catch(function (err) { result(out, false, err.message); });
             });
         })();
     </script>

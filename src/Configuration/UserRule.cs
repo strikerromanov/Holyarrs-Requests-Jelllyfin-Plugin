@@ -20,4 +20,13 @@ public class UserRule
 
     /// <summary>Show requests per 7 days. 0 means no limit.</summary>
     public int ShowLimit { get; set; }
+
+    /// <summary>Seasons requested per 7 days. 0 means no limit.</summary>
+    public int SeasonLimit { get; set; }
+
+    /// <summary>The quality picked first. Blank: HolyArrs's own order.</summary>
+    public string DefaultQuality { get; set; } = string.Empty;
+
+    /// <summary>May report problems with a title.</summary>
+    public bool CanReport { get; set; } = true;
 }
