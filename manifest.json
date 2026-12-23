@@ -9,6 +9,14 @@
     "imageUrl": "",
     "versions": [
       {
+        "version": "1.17.0.0",
+        "changelog": "Leaving soon: if HolyArrs has clean-up rules, people see what is about to be removed, on the home page and on title pages, with the day it leaves and a Keep it button. Whoever asked for it can get a message on their phone. By default everyone may keep a title; admins can limit that to themselves or turn it all off in the Display tab.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/strikerromanov/Holyarrs-Requests-Jelllyfin-Plugin/releases/download/v1.17.0.0/holyarrs-requests_1.17.0.0.zip",
+        "checksum": "61d85a3dab4f1718a39fe3338916580d",
+        "timestamp": "2026-12-23T22:02:46Z"
+      },
+      {
         "version": "1.16.0.0",
         "changelog": "Notifications on your own phone: a Notifications button in the Requests tab connects each person to the free ntfy app, with a private topic (Android: scan the code; iPhone: type it). Everyone chooses what to hear about, and nothing is sent until they turn it on. Messages contain the title and pass through ntfy.sh, or your own ntfy server. Admins can turn it off.",
         "targetAbi": "12.0.0.0",
