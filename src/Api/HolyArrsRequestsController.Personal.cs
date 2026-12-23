@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -51,6 +52,7 @@ public partial class HolyArrsRequestsController
             p.Requests = body.Requests;
             p.Watchlist = body.Watchlist;
             p.Problems = body.Problems;
+            p.Leaving = body.Leaving;
             p.Admin = body.Admin;
             p.Language = body.Language == "fr" ? "fr" : "en";
             p.Address = Uri.TryCreate(body.Address, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && body.Address!.Length <= 200 ? body.Address.TrimEnd('/') : null;
@@ -146,7 +148,7 @@ public partial class HolyArrsRequestsController
         var isAdmin = User.IsInRole("Administrator");
         if (p is not { On: true })
         {
-            return new { on = false, host = server.Authority, isAdmin, requests = p?.Requests ?? true, watchlist = p?.Watchlist ?? true, problems = p?.Problems ?? true, admin = p?.Admin ?? true };
+            return new { on = false, host = server.Authority, isAdmin, requests = p?.Requests ?? true, watchlist = p?.Watchlist ?? true, problems = p?.Problems ?? true, leaving = p?.Leaving ?? true, admin = p?.Admin ?? true };
         }
 
         // Android's ntfy app opens this and subscribes; iPhones need the topic typed in.
@@ -166,6 +168,7 @@ public partial class HolyArrsRequestsController
             requests = p.Requests,
             watchlist = p.Watchlist,
             problems = p.Problems,
+            leaving = p.Leaving,
             admin = p.Admin
         };
     }
@@ -189,7 +192,7 @@ public partial class HolyArrsRequestsController
 
             var wanted = n.ForAdmins
                 ? p.Admin && user.HasPermission(PermissionKind.IsAdministrator)
-                : ids?.Contains(p.UserId) == true && n.Type switch { "watch_out" => p.Watchlist, "fixed" => p.Problems, _ => p.Requests };
+                : ids?.Contains(p.UserId) == true && n.Type switch { "watch_out" => p.Watchlist, "fixed" => p.Problems, "leaving" => p.Leaving, _ => p.Requests };
             if (wanted)
             {
                 await SendPersonal(p, n, logger).ConfigureAwait(false);
@@ -202,7 +205,7 @@ public partial class HolyArrsRequestsController
         var cfg = Plugin.Instance!.Configuration;
         var server = PersonalServer()!;
         var (title, text) = p.Language == "fr" ? InFrench(n) : (n.Title, n.Text);
-        var link = n.Type is "available" or "waiting" or "problem" or "fixed" or "test" && p.Address is not null ? p.Address + "/web/"
+        var link = n.Type is "available" or "leaving" or "waiting" or "problem" or "fixed" or "test" && p.Address is not null ? p.Address + "/web/"
             : n.Kind is not null && n.TmdbId is not null ? "https://www.themoviedb.org/" + (n.Kind == "show" ? "tv" : "movie") + "/" + n.TmdbId : null;
         var body = NtfyBody(p.Topic, title, text, n, link);
 
@@ -224,6 +227,7 @@ public partial class HolyArrsRequestsController
             "turned_down" => ("Refusé : " + name, reason ?? "Un admin a refusé cette demande."),
             "watch_out" => ("Sorti : " + name, name + ", de votre liste, est sorti." + (n.Text.EndsWith("already requested.", StringComparison.Ordinal) ? " C'est déjà demandé." : " Demandez-le dans Jellyfin.")),
             "fixed" => ("Résolu : " + name, n.Text == "The problem you reported is fixed." ? "Le problème que vous avez signalé est réglé." : n.Text),
+            "leaving" => ("Bientôt retiré : " + name, "Ce titre part le " + n.When?.ToLocalTime().ToString("d MMMM", new CultureInfo("fr-FR")) + ". Vous pouvez le garder sur sa page dans Jellyfin."),
             "waiting" => ("À valider : " + name, "Une demande attend votre validation dans l'onglet Demandes."),
             "problem" => ("Problème signalé : " + name, "Voir l'onglet Demandes."),
             "test" => ("Test de Jellyfin", "Ça marche. Vous recevrez ici des nouvelles de vos demandes."),
@@ -244,6 +248,9 @@ public partial class HolyArrsRequestsController
 
         [JsonPropertyName("problems")]
         public bool Problems { get; set; } = true;
+
+        [JsonPropertyName("leaving")]
+        public bool Leaving { get; set; } = true;
 
         [JsonPropertyName("admin")]
         public bool Admin { get; set; } = true;
@@ -269,6 +276,8 @@ public partial class HolyArrsRequestsController
         public bool Watchlist { get; set; } = true;
 
         public bool Problems { get; set; } = true;
+
+        public bool Leaving { get; set; } = true;
 
         public bool Admin { get; set; } = true;
 

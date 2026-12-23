@@ -103,6 +103,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Show "Coming to your library" and "Your watchlist" rows on Jellyfin's home page.</summary>
     public bool ShowHomeRows { get; set; } = true;
 
+    /// <summary>Show what HolyArrs's clean-up rules are about to remove: home page row, title pages and notifications.</summary>
+    public bool ShowLeavingSoon { get; set; } = true;
+
+    /// <summary>Everyone may keep a title that is about to leave; otherwise only admins.</summary>
+    public bool EveryoneMayKeep { get; set; } = true;
+
     /// <summary>Show the Calendar tab.</summary>
     public bool ShowCalendar { get; set; } = true;
 

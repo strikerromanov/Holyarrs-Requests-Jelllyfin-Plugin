@@ -124,6 +124,8 @@
                         <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowDownloadsTab" /><span>Downloads tab</span></label><div class="fieldDescription">Live speed and time left for each person's downloads.</div></div>
                         <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowCalendar" /><span>Calendar tab</span></label><div class="fieldDescription">Upcoming episodes and movie release dates.</div></div>
                         <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowHomeRows" /><span>Home page rows</span></label><div class="fieldDescription">"Coming to your library" and "Your watchlist".</div></div>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowLeavingSoon" /><span>Leaving soon</span></label><div class="fieldDescription">Titles HolyArrs's clean-up rules are about to remove: a home page row, a line on title pages, and a message to whoever asked for it.</div></div>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EveryoneMayKeep" /><span>Everyone may keep a title that is leaving</span></label><div class="fieldDescription">Otherwise only admins. A kept title is never cleaned up, until you take that back in HolyArrs.</div></div>
                         <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowPosterProgress" /><span>Download progress on posters and title pages</span></label></div>
                         <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowAdminLink" /><span>"Manage in HolyArrs" link (admins only)</span></label></div>
                         <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableChannel" /><span>HolyArrs channel for TV apps</span></label><div class="fieldDescription">For apps that can't show these pages, such as Android TV and Swiftfin.</div></div>
@@ -203,7 +205,7 @@
             var pluginId = '6f1b7c1e-3a52-4c1d-9b7e-4a1d2b0c7e11';
             var page = document.querySelector('#holyArrsRequestsConfigPage');
             var form = page.querySelector('#holyArrsRequestsConfigForm');
-            var CHECKS = ['PersonalNotifications', 'ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'ShowDownloadsTab', 'EnableChannel', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'];
+            var CHECKS = ['ShowLeavingSoon', 'EveryoneMayKeep', 'PersonalNotifications', 'ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'ShowDownloadsTab', 'EnableChannel', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'];
             var TEXTS = ['HolyArrsUrl', 'HolyArrsWebUrl', 'ApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey',
                 'NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey', 'PersonalNtfyServer'];
             // [rule, its name in the default rules, words]

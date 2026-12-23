@@ -24,6 +24,7 @@ Everything the plugin does, how it behaves, and its API. For installing and sett
 - **Notices:** a message pops up in Jellyfin when your request is approved, turned down (with the admin's reason, if they gave one) or ready to watch, when a watchlist title comes out, or when a problem you reported is fixed. If you weren't using Jellyfin when it happened, you see it next time. Select a "ready" notice to open the title.
 - **Notifications outside Jellyfin:** to Discord, ntfy or any webhook: requests approved, turned down (with the reason) or ready to watch, and watchlist titles out; for admins, requests waiting for approval and new problem reports. With ntfy, `{user}` in the topic address gives each person their own topic.
 - **Notifications on your own phone:** the *Notifications* button in the Requests tab connects each person's phone through the free [ntfy](https://ntfy.sh) app. Everyone gets a private topic (Android: scan the code; iPhone: type the topic) and chooses what to hear about: their requests, watchlist titles, fixed problems and, for admins, requests to approve. Messages are in English or French, contain the title, and pass through the ntfy server set by the admin. Admins can use their own ntfy server or turn this off.
+- **Leaving soon:** when HolyArrs has clean-up rules, people see what is about to be removed: a home page row and a line on the title page, with the day it leaves and a *Keep it* button. Whoever asked for it can get a message. A kept title is never cleaned up, until that is taken back. Admins choose whether everyone may keep titles, or turn it off.
 - **Request rules:** like Seerr's user permissions, set for everyone or per person on the settings page:
   - Who may request.
   - Who needs approval. Their requests wait in Jellyfin, and only go to HolyArrs once an admin approves them in the Requests tab. Admins get a reminder when requests are waiting.
@@ -77,7 +78,7 @@ The settings page has four tabs.
 
 Good to know:
 
-- **Requests are made as the owner of the API key.** HolyArrs only lets an outside app act as a member when it has that member's password. In HolyArrs, requests therefore show under the key's owner. The plugin records which Jellyfin user asked in the Jellyfin log and in `requests.json` in the plugin's data folder. Problem reports are kept the same way in `reports.json` (and the note in HolyArrs says who sent it). `notices.json` remembers what each person has already been told. Requests waiting for an admin's approval are kept in `held.json` and sent to HolyArrs when approved. Watchlists are in `watchlist.json`, reasons for turned-down requests in `reasons.json`, and `notify-state.json` remembers what notifications were sent, and `notify-people.json` holds each person's ntfy topic and choices.
+- **Requests are made as the owner of the API key.** HolyArrs only lets an outside app act as a member when it has that member's password. In HolyArrs, requests therefore show under the key's owner. The plugin records which Jellyfin user asked in the Jellyfin log and in `requests.json` in the plugin's data folder. Problem reports are kept the same way in `reports.json` (and the note in HolyArrs says who sent it). `notices.json` remembers what each person has already been told. Requests waiting for an admin's approval are kept in `held.json` and sent to HolyArrs when approved. Watchlists are in `watchlist.json`, reasons for turned-down requests in `reasons.json`, and `notify-state.json` remembers what notifications were sent, `kept.json` who kept a title, and `notify-people.json` holds each person's ntfy topic and choices.
 - **Studio, network, theme pages and filters use TMDB through Jellyfin's own TMDB connection** (no key to set up). Without it, genre and service pages still work, unfiltered.
 - **Scores are saved in `ratings.json`** and reused for a week per movie or show (never per episode), so MDBList is only asked again after that. A page of posters is one batched lookup, so the free allowance of 1,000 lookups a day is plenty. If fewer than 25 are left, the plugin shows only saved scores until the allowance resets.
 - **Notifications are sent by a scheduled task** (*HolyArrs Requests notifications*, every 2 minutes), so they arrive within a couple of minutes. The first run after setting them up sends nothing old. Give the API key to a HolyArrs user who may auto-approve, so approved requests download straight away.
@@ -133,8 +134,10 @@ Every endpoint needs a signed-in Jellyfin user, except `ClientScript`. `Activity
 | `DELETE /HolyArrsRequests/Watchlist?kind=&tmdbId=` | Remove a title |
 | `POST /HolyArrsRequests/Admin/TestConnection` | Admins: `{url, apiKey}`: check that a HolyArrs answers |
 | `GET /HolyArrsRequests/Notify/Me` | My own notification settings and ntfy topic |
-| `POST /HolyArrsRequests/Notify/Me` | Change them (`{on, requests, watchlist, problems, admin, language, address}`) |
+| `POST /HolyArrsRequests/Notify/Me` | Change them (`{on, requests, watchlist, problems, leaving, admin, language, address}`) |
 | `POST /HolyArrsRequests/Notify/Me/Test`, `POST /HolyArrsRequests/Notify/Me/NewTopic` | Send me a test; replace my topic |
+| `GET /HolyArrsRequests/LeavingSoon` | Titles the clean-up rules are about to remove |
+| `POST /HolyArrsRequests/LeavingSoon/Keep` | `{kind, tmdbId, keep}`: keep a title, or take that back |
 | `POST /HolyArrsRequests/Notify/Test` | Admins: send a test notification |
 | `GET /HolyArrsRequests/Notices` | What changed for you since you last looked (requests and reports) |
 

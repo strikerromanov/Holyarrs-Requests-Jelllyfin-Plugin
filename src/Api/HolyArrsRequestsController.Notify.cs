@@ -143,6 +143,7 @@ public partial class HolyArrsRequestsController
 
             var seenBefore = System.IO.File.Exists(NotifyStatePath);
             var seen = await ReadStore<Dictionary<string, string>>(NotifyStatePath).ConfigureAwait(false);
+            await AddLeaving(now, seen, targets, askers, Prefix, logger).ConfigureAwait(false);
             var toSend = new List<Notice>();
             foreach (var (key, v) in now)
             {
@@ -266,7 +267,7 @@ public partial class HolyArrsRequestsController
             {
                 ["title"] = n.Title,
                 ["description"] = (n.User is null ? string.Empty : "**" + n.User + "**\n") + n.Text,
-                ["color"] = n.Type switch { "available" => 0x2e7d32, "approved" or "watch_out" => 0x1565c0, "turned_down" => 0xc62828, "waiting" or "problem" => 0xef6c00, _ => 0x00a4dc }
+                ["color"] = n.Type switch { "available" => 0x2e7d32, "approved" or "watch_out" => 0x1565c0, "turned_down" => 0xc62828, "waiting" or "problem" or "leaving" => 0xef6c00, _ => 0x00a4dc }
             };
             if (poster is not null)
             {
@@ -320,7 +321,7 @@ public partial class HolyArrsRequestsController
             ["topic"] = topic,
             ["title"] = title,
             ["message"] = text,
-            ["tags"] = new JsonArray(n.Type switch { "available" => "tv", "approved" => "white_check_mark", "turned_down" => "x", "waiting" => "hourglass", "problem" => "warning", "fixed" => "wrench", "watch_out" => "popcorn", _ => "bell" })
+            ["tags"] = new JsonArray(n.Type switch { "available" => "tv", "approved" => "white_check_mark", "turned_down" => "x", "waiting" => "hourglass", "problem" => "warning", "fixed" => "wrench", "watch_out" => "popcorn", "leaving" => "wastebasket", _ => "bell" })
         };
         if (n.Poster is not null && n.Poster.StartsWith("http", StringComparison.Ordinal))
         {
@@ -371,7 +372,7 @@ public partial class HolyArrsRequestsController
         }
     }
 
-    internal sealed record Notice(string Type, string Title, string Text, string? Poster, string? User, string? Kind, string? TmdbId, bool ForAdmins = false);
+    internal sealed record Notice(string Type, string Title, string Text, string? Poster, string? User, string? Kind, string? TmdbId, bool ForAdmins = false, DateTime? When = null);
 }
 
 /// <summary>Checks every 2 minutes what changed and sends notifications.</summary>

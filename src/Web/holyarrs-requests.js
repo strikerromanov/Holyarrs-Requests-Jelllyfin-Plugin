@@ -292,6 +292,11 @@
         '.har-hlink:focus{outline:none;}',
         '.har-hlink:focus-visible,.layout-tv .har-hlink:focus{box-shadow:0 0 0 .15em #fff;}',
         /* My notifications */
+        '.har-leave{display:flex;flex-wrap:wrap;align-items:center;margin:.7em 0 .2em;}',
+        '.har-leave > *{margin:0 .8em .4em 0;}',
+        '.har-leave .har-btn{width:auto;padding-left:1.2em;padding-right:1.2em;}',
+        '.har-leave-why{font-size:.9em;opacity:.75;}',
+        '.har-home-card .har-keep{margin-top:.5em;}',
         '.har-nt{width:36em;}',
         '.har-nt h3{margin:0 2.2em .8em 0;}',
         '.har-nt-step{display:flex;align-items:flex-start;margin:0 0 1em;}',
@@ -461,6 +466,9 @@
        Screens are written in English; text inside the plugin's own elements is swapped for French
        as it appears, so every view is covered without touching each one. */
     var FR = {
+        'Leaving soon': 'Bientôt retirés', 'These will be cleaned up. Keep the ones you still want.': 'Ces titres seront supprimés. Gardez ceux que vous voulez encore.', 'It will be cleaned up from the library.': 'Il sera supprimé de la bibliothèque.',
+        'Leaves today': 'Part aujourd\'hui', 'Leaves tomorrow': 'Part demain', 'Keep it': 'Garder', 'Kept. It stays in the library. Undo?': 'Gardé. Il reste dans la bibliothèque. Annuler ?', 'Undone. It can be cleaned up again.': 'Annulé. Il peut de nouveau être retiré.',
+        'Titles I asked for that are leaving soon': 'Mes demandes bientôt retirées', 'Only admins can keep titles.': 'Seuls les admins peuvent garder des titres.', 'This title isn\'t leaving any more.': 'Ce titre ne part plus.',
         'Notifications on your phone': 'Notifications sur votre téléphone', 'Turn on': 'Activer', 'Turn off': 'Désactiver', 'New topic': 'Nouveau sujet', 'Copy': 'Copier', 'Copied.': 'Copié.', 'QR code': 'Code QR',
         'Get a message when something you asked for is approved, turned down or ready to watch, even when Jellyfin is closed.': 'Recevez un message quand une de vos demandes est validée, refusée ou prête à regarder, même quand Jellyfin est fermé.',
         'It uses ntfy, a free app for Android and iPhone. No account needed.': 'Cela utilise ntfy, une application gratuite pour Android et iPhone. Aucun compte nécessaire.',
@@ -540,6 +548,9 @@
 
     // Messages with names and numbers in them.
     var FR_RX = [
+        [/^Leaves in (\d+) days$/, 'Part dans $1 jours'],
+        [/^Keep it: (.+)$/, 'Garder : $1'],
+        [/^(\d+) episodes?$/, function (m, n) { return n + (n === '1' ? ' épisode' : ' épisodes'); }],
         [/^Messages contain the title and pass through (.+)\.$/, 'Les messages contiennent le titre et passent par $1.'],
         [/^(\d+) of (\d+) seasons left this week$/, 'Encore $1 saisons sur $2 cette semaine'],
         [/^That's (\d+) seasons?, and you have (\d+) of (\d+) left this week\.$/, 'Cela fait $1 saisons, et il vous en reste $2 sur $3 cette semaine.'],
@@ -1859,7 +1870,7 @@
 
         var now = null;
         function send(change) {
-            var o = { on: now.on, requests: now.requests, watchlist: now.watchlist, problems: now.problems, admin: now.admin, language: lang(), address: '' };
+            var o = { on: now.on, requests: now.requests, watchlist: now.watchlist, problems: now.problems, leaving: now.leaving, admin: now.admin, language: lang(), address: '' };
             try { o.address = api().serverAddress() || ''; } catch (e) { /* only for the link in messages */ }
             return request('POST', 'HolyArrsRequests/Notify/Me', merge(o, change));
         }
@@ -1952,7 +1963,7 @@
             s3.appendChild(t);
 
             body.appendChild(el('div', 'har-flabel', 'Tell me about'));
-            [['requests', 'My requests: approved, turned down, ready to watch'], ['watchlist', 'Watchlist titles that come out'], ['problems', 'Problems I reported that are fixed']]
+            [['requests', 'My requests: approved, turned down, ready to watch'], ['watchlist', 'Watchlist titles that come out'], ['problems', 'Problems I reported that are fixed'], ['leaving', 'Titles I asked for that are leaving soon']].filter(function (k) { return k[0] !== 'leaving' || (info && info.leavingSoon); })
                 .concat(d.isAdmin ? [['admin', 'Admin: requests to approve and new problem reports']] : []).forEach(function (k) {
                     var l = el('label', 'har-season');
                     var cb = el('input');
@@ -3518,6 +3529,103 @@
         return 'Requested by ' + personName(r.people[0]) + (n > 0 ? ' and ' + n + (n === 1 ? ' other' : ' others') : '') + (when ? ' · ' + when : '');
     }
 
+    /* ---------- Leaving soon: what HolyArrs's clean-up rules are about to remove, and "Keep it" ---------- */
+
+    function getLeaving() {
+        if (!info || !info.leavingSoon) return Promise.resolve({ items: [] });
+        return cached('leaving:' + api().getCurrentUserId(), 60000, function () { return request('GET', 'HolyArrsRequests/LeavingSoon'); });
+    }
+
+    function leavesText(at) {
+        var d = new Date(at), a = new Date();
+        var n = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+        return n <= 0 ? 'Leaves today' : n === 1 ? 'Leaves tomorrow' : 'Leaves in ' + n + ' days';
+    }
+
+    function keepButton(l, done) {
+        var b = el('button', 'har-btn har-keep', 'Keep it');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Keep it: ' + l.name);
+        b.onclick = function () {
+            function set(keep) {
+                return request('POST', 'HolyArrsRequests/LeavingSoon/Keep', { kind: l.kind, tmdbId: l.tmdbId, keep: keep }).then(function () {
+                    delete cache['leaving:' + api().getCurrentUserId()];
+                    state.homeAt = 0;
+                });
+            }
+            b.disabled = true;
+            set(true).then(function () {
+                done();
+                toast('Kept. It stays in the library. Undo?', function () {
+                    set(false).then(function () { toast('Undone. It can be cleaned up again.'); }).catch(function (e) { toast(e.message); });
+                }, 7000);
+            }).catch(function (e) { b.disabled = false; toast(e.message); });
+        };
+        return b;
+    }
+
+    function leavingRow(d) {
+        var sec = rowSection(null, 'Leaving soon', 'These will be cleaned up. Keep the ones you still want.');
+        var row = el('div', 'har-row focuscontainer-x');
+        d.items.slice(0, 20).forEach(function (l) {
+            var c = el('div', 'har-card har-home-card');
+            var p = el('button', 'har-poster');
+            p.type = 'button';
+            p.setAttribute('aria-label', l.name + ', ' + leavesText(l.leavesAt));
+            var img = el('img');
+            img.loading = 'lazy';
+            img.alt = '';
+            img.src = jellyfinPoster(l.jellyfinId);
+            p.appendChild(img);
+            p.onclick = function () { openInJellyfin(l.jellyfinId); };
+            c.appendChild(p);
+            c.appendChild(el('div', 'har-title', l.name));
+            if (l.episodes) c.appendChild(el('div', 'har-meta', l.episodes + (l.episodes === 1 ? ' episode' : ' episodes')));
+            c.appendChild(el('span', 'har-pill har-st-wait', leavesText(l.leavesAt)));
+            if (d.canKeep) c.appendChild(keepButton(l, function () { c.remove(); if (!row.children.length) sec.remove(); }));
+            row.appendChild(c);
+        });
+        sec.appendChild(row);
+        return sec;
+    }
+
+    // TV: Jellyfin's own navigation jumps over the line under the buttons, so lead the remote there and back.
+    window.addEventListener('keydown', function (e) {
+        if ((e.keyCode !== 40 && e.keyCode !== 38) || modalEl || !isTv() || !detailsId()) return;
+        var at = document.activeElement, page = at && at.closest && at.closest('.itemDetailPage');
+        var keep = page && page.querySelector('.har-leave .har-btn');
+        if (!keep) return;
+        var to = null;
+        if (e.keyCode === 40 && at.closest('.mainDetailButtons')) to = keep;
+        else if (e.keyCode === 38 && at === keep) {
+            to = [].filter.call(page.querySelectorAll('.mainDetailButtons button'), function (b) { return b.offsetParent !== null && !b.disabled; })[0];
+        }
+        if (!to) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        focusEl(to);
+    }, true);
+
+    // "Leaves in 5 days [Keep it]" under the buttons of a movie or show page.
+    function placeLeaving(page, it) {
+        getLeaving().then(function (d) {
+            var row = page.querySelector('.mainDetailButtons');
+            var box = page.querySelector('.har-leave');
+            var id = (it && it.progressId || '').replace(/-/g, '').toLowerCase();
+            var l = (d.items || []).filter(function (x) { return x.jellyfinId === id; })[0];
+            if (!l || !row || !row.parentNode) { if (box) box.remove(); return; }
+            var key = id + l.leavesAt;
+            if (box && box.getAttribute('data-k') === key) return;
+            if (box) box.remove();
+            box = el('div', 'har-leave');
+            box.setAttribute('data-k', key);
+            box.appendChild(el('span', 'har-pill har-st-wait', leavesText(l.leavesAt)));
+            box.appendChild(el('span', 'har-leave-why', l.episodes ? l.episodes + (l.episodes === 1 ? ' episode' : ' episodes') : 'It will be cleaned up from the library.'));
+            if (d.canKeep) box.appendChild(keepButton(l, function () { box.remove(); }));
+            row.parentNode.insertBefore(box, row.nextSibling);
+        }).catch(function () { /* quiet on details pages */ });
+    }
+
     // A pill with avatar(s) and "Requested by **sonja** · 15 h ago" right under the buttons, visible without opening More details.
     function placeAsked(page, r) {
         var text = askedLine(r);
@@ -3569,6 +3677,7 @@
             if (it && it.type === 'Person') { if (it.tmdb) placePersonRows(page, id, it); return; }
             placeDetailButtons(page, id, it);
             placeAsked(page, res[1]);
+            placeLeaving(page, it);
             var link = it && it.tmdb && it.kind && info.holyArrsWebUrl ? info.holyArrsWebUrl + '/title/' + it.kind + '/' + encodeURIComponent(it.tmdb) : null;
             var p = it && info.posterProgress ? prog.map[(it.progressId || '').replace(/-/g, '')] : null;
             var key = id + '|' + (link || '') + '|' + (p ? progText(p) + pct(p.progress) : '');
@@ -3814,7 +3923,8 @@
         var showEveryone = info.showEveryoneRequests === true;
         Promise.all([
             request('GET', showEveryone ? 'HolyArrsRequests/Activity' : 'HolyArrsRequests/Activity?scope=mine').catch(function () { return null; }),
-            request('GET', 'HolyArrsRequests/Watchlist').catch(function () { return null; })
+            request('GET', 'HolyArrsRequests/Watchlist').catch(function () { return null; }),
+            getLeaving().catch(function () { return null; })
         ]).then(function (r) {
             state.homeLoading = false;
             var pg = visible(document.querySelectorAll('#indexPage'));
@@ -3830,9 +3940,11 @@
                 return q.state !== 'available' && (!showEveryone || (q.askedByPeople || []).some(function (p) { return p.mine; }));
             }).slice(0, 20);
             var watch = ((r[1] && r[1].items) || []).filter(function (w) { return w.status !== 'available'; });
+            var leaving = (r[2] && r[2].items) || [];
             function qk(q) { return q.kind + q.tmdbId + requestStatus(q).text; }
             var key = JSON.stringify([showEveryone ? 1 : 0, groups.map(function (g) { return [g.key, g.items.length, g.items.slice(0, 20).map(qk)]; }),
-                coming.map(qk), watch.map(function (w) { return w.kind + w.tmdbId + w.status + w.sub; })]);
+                coming.map(qk), watch.map(function (w) { return w.kind + w.tmdbId + w.status + w.sub; }),
+                leaving.map(function (l) { return l.jellyfinId + leavesText(l.leavesAt) + r[2].canKeep; })]);
             var old = h.querySelector('#' + HOME_ID);
             if (old && old.dataset.key === key) return;
             var nb = el('div', 'har-home'); // the class is what gets it translated
@@ -3849,6 +3961,7 @@
                 fillRow(s2, watch, null);
                 nb.appendChild(s2);
             }
+            if (leaving.length) nb.appendChild(leavingRow(r[2]));
             if (old) old.replaceWith(nb);
             else h.insertBefore(nb, h.children[1] || null);
             // The rows per person go last, under Jellyfin's own.
