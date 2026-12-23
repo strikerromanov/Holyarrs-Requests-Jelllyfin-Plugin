@@ -91,6 +91,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Notify admins: requests waiting for approval and new problem reports.</summary>
     public bool NotifyAdmins { get; set; } = true;
 
+    /// <summary>People may turn on notifications on their own phone, through a private ntfy topic.</summary>
+    public bool PersonalNotifications { get; set; } = true;
+
+    /// <summary>The ntfy server for people's own notifications.</summary>
+    public string PersonalNtfyServer { get; set; } = "https://ntfy.sh";
+
     /// <summary>MDBList API key, for IMDb, Rotten Tomatoes, Metacritic, Letterboxd and Trakt scores (optional).</summary>
     public string MdbListApiKey { get; set; } = string.Empty;
 

@@ -3,7 +3,7 @@
 Request movies and shows from inside Jellyfin, sent straight to [HolyArrs](https://github.com/HolyArrs/HolyArrs). No Seerr, Sonarr or Radarr needed.
 
 - **Search and discover** titles you don't have yet, and request them, by season or in 4K.
-- **Follow your requests:** live download progress, a release calendar and a watchlist.
+- **Follow your requests:** live download progress, a release calendar, a watchlist, and notifications on your phone.
 - **Set rules per person:** who can request, who needs approval, and weekly limits.
 - **Report a problem** with a title, or **download a season** to your device.
 - **Works on TV apps too:** a HolyArrs channel covers Android TV, Roku and Swiftfin.

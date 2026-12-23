@@ -155,12 +155,20 @@
 
                 <div class="hc-panel" role="tabpanel" id="hcNotifications" aria-labelledby="hcTabNotifications" hidden>
                     <div class="hc-card">
-                        <h3>What to send</h3>
+                        <h3>On people's own phones</h3>
+                        <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="PersonalNotifications" /><span>People can turn on notifications for themselves</span></label><div class="fieldDescription">With the Notifications button in the Requests tab. Each person gets their own private topic in the free ntfy app and chooses what to hear about.</div></div>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="url" id="PersonalNtfyServer" label="ntfy server" />
+                            <div class="fieldDescription">https://ntfy.sh is free and needs no account. It allows 250 messages a day for your whole server.</div>
+                        </div>
+                    </div>
+                    <div class="hc-card">
+                        <h3>Shared channels: what to send</h3>
                         <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="NotifyMembers" /><span>People's request updates</span></label><div class="fieldDescription">Approved, turned down, ready to watch, and watchlist titles that come out.</div></div>
                         <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="NotifyAdmins" /><span>Admin messages</span></label><div class="fieldDescription">Requests waiting for approval and new problem reports.</div></div>
                     </div>
                     <div class="hc-card">
-                        <h3>Where to send it</h3>
+                        <h3>Shared channels: where to send it</h3>
                         <p class="fieldDescription">Fill in any of these. Messages go out within a couple of minutes.</p>
                         <div class="inputContainer">
                             <input is="emby-input" type="url" id="NotifyDiscordUrl" label="Discord webhook address" autocomplete="off" />
@@ -195,9 +203,9 @@
             var pluginId = '6f1b7c1e-3a52-4c1d-9b7e-4a1d2b0c7e11';
             var page = document.querySelector('#holyArrsRequestsConfigPage');
             var form = page.querySelector('#holyArrsRequestsConfigForm');
-            var CHECKS = ['ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'ShowDownloadsTab', 'EnableChannel', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'];
+            var CHECKS = ['PersonalNotifications', 'ShowCalendar', 'ShowPosterProgress', 'ShowAdminLink', 'ShowDownloadsTab', 'EnableChannel', 'NotifyMembers', 'NotifyAdmins', 'ShowHomeRows'];
             var TEXTS = ['HolyArrsUrl', 'HolyArrsWebUrl', 'ApiKey', 'SecondName', 'SecondHolyArrsUrl', 'SecondHolyArrsWebUrl', 'SecondApiKey',
-                'NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey'];
+                'NotifyDiscordUrl', 'NotifyNtfyUrl', 'NotifyNtfyToken', 'NotifyWebhookUrl', 'MdbListApiKey', 'PersonalNtfyServer'];
             // [rule, its name in the default rules, words]
             var BOXES = [['CanRequest', 'AllowAllUsers', 'May request'], ['AutoApprove', 'DefaultAutoApprove', 'No approval needed'],
                 ['Allow4K', 'DefaultAllow4K', 'May request 4K'], ['CanReport', 'DefaultCanReport', 'May report problems']];

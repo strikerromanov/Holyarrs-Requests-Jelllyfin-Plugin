@@ -150,7 +150,7 @@ public partial class HolyArrsRequestsController
                 if (seenBefore && before != v.State)
                 {
                     var n = v.Message(before);
-                    if (n is not null && (n.ForAdmins ? cfg.NotifyAdmins : cfg.NotifyMembers))
+                    if (n is not null)
                     {
                         toSend.Add(n);
                     }
@@ -167,10 +167,16 @@ public partial class HolyArrsRequestsController
                 }
             }).ConfigureAwait(false);
 
+            var people = toSend.Count == 0 ? new List<PersonalNotify>() : await ReadStore<List<PersonalNotify>>(PersonalPath).ConfigureAwait(false);
             foreach (var n in toSend.Take(25))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await SendNotice(n, logger).ConfigureAwait(false);
+                if (n.ForAdmins ? cfg.NotifyAdmins : cfg.NotifyMembers)
+                {
+                    await SendNotice(n, logger).ConfigureAwait(false);
+                }
+
+                await SendToPeople(n, people, logger).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException)
@@ -283,23 +289,7 @@ public partial class HolyArrsRequestsController
             var who = n.ForAdmins || n.User is null ? "admin" : n.User.Split(',')[0].Trim();
             url = url.Replace("{user}", TopicPart(who), StringComparison.Ordinal);
             var cut = url.LastIndexOf('/');
-            var body = new JsonObject
-            {
-                ["topic"] = url[(cut + 1)..],
-                ["title"] = n.Title,
-                ["message"] = (cfg.NotifyNtfyUrl.Contains("{user}", StringComparison.Ordinal) ? string.Empty : forWhom) + n.Text,
-                ["tags"] = new JsonArray(n.Type switch { "available" => "tv", "approved" => "white_check_mark", "turned_down" => "x", "waiting" => "hourglass", "problem" => "warning", "fixed" => "wrench", "watch_out" => "popcorn", _ => "bell" })
-            };
-            if (poster is not null)
-            {
-                body["icon"] = poster;
-            }
-
-            if (link is not null)
-            {
-                body["click"] = link;
-            }
-
+            var body = NtfyBody(url[(cut + 1)..], n.Title, (cfg.NotifyNtfyUrl.Contains("{user}", StringComparison.Ordinal) ? string.Empty : forWhom) + n.Text, n, link);
             results.Add(await Post("ntfy", url[..cut], body.ToJsonString(), string.IsNullOrWhiteSpace(cfg.NotifyNtfyToken) ? null : cfg.NotifyNtfyToken.Trim(), logger).ConfigureAwait(false));
         }
 
@@ -321,6 +311,28 @@ public partial class HolyArrsRequestsController
         }
 
         return results;
+    }
+
+    private static JsonObject NtfyBody(string topic, string title, string text, Notice n, string? link)
+    {
+        var body = new JsonObject
+        {
+            ["topic"] = topic,
+            ["title"] = title,
+            ["message"] = text,
+            ["tags"] = new JsonArray(n.Type switch { "available" => "tv", "approved" => "white_check_mark", "turned_down" => "x", "waiting" => "hourglass", "problem" => "warning", "fixed" => "wrench", "watch_out" => "popcorn", _ => "bell" })
+        };
+        if (n.Poster is not null && n.Poster.StartsWith("http", StringComparison.Ordinal))
+        {
+            body["icon"] = n.Poster;
+        }
+
+        if (link is not null)
+        {
+            body["click"] = link;
+        }
+
+        return body;
     }
 
     private static string TopicPart(string s)

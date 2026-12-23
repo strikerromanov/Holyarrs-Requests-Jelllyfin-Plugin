@@ -291,6 +291,17 @@
         '.har-hlink:hover{text-decoration:underline;}',
         '.har-hlink:focus{outline:none;}',
         '.har-hlink:focus-visible,.layout-tv .har-hlink:focus{box-shadow:0 0 0 .15em #fff;}',
+        /* My notifications */
+        '.har-nt{width:36em;}',
+        '.har-nt h3{margin:0 2.2em .8em 0;}',
+        '.har-nt-step{display:flex;align-items:flex-start;margin:0 0 1em;}',
+        '.har-nt-n{flex:0 0 auto;width:1.9em;height:1.9em;margin-right:.8em;border-radius:50%;background:' + BLUE + ';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9em;}',
+        '.har-nt-c{flex:1;min-width:0;}',
+        '.har-nt-t{font-weight:600;margin:.15em 0 .5em;}',
+        '.har-nt-l{font-size:.9em;opacity:.8;margin:.2em 0 .4em;}',
+        '.har-nt-qr{display:block;width:12em;height:12em;background:#fff;border-radius:.5em;margin:0 0 .9em;}',
+        '.har-nt-row{display:flex;flex-wrap:wrap;align-items:center;}',
+        '.har-nt-topic{display:inline-block;font-family:monospace;font-size:1.15em;letter-spacing:.03em;padding:.45em .7em;margin:0 .6em .6em 0;border-radius:.4em;background:rgba(255,255,255,.1);-webkit-user-select:all;user-select:all;word-break:break-all;}',
         /* Download season */
         '.har-sd-list{margin:.6em 0 .8em;max-height:45vh;overflow:auto;}',
         '.har-sd-ep{display:flex;align-items:center;padding:.5em .2em;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer;font-size:.92em;}',
@@ -450,6 +461,18 @@
        Screens are written in English; text inside the plugin's own elements is swapped for French
        as it appears, so every view is covered without touching each one. */
     var FR = {
+        'Notifications on your phone': 'Notifications sur votre téléphone', 'Turn on': 'Activer', 'Turn off': 'Désactiver', 'New topic': 'Nouveau sujet', 'Copy': 'Copier', 'Copied.': 'Copié.', 'QR code': 'Code QR',
+        'Get a message when something you asked for is approved, turned down or ready to watch, even when Jellyfin is closed.': 'Recevez un message quand une de vos demandes est validée, refusée ou prête à regarder, même quand Jellyfin est fermé.',
+        'It uses ntfy, a free app for Android and iPhone. No account needed.': 'Cela utilise ntfy, une application gratuite pour Android et iPhone. Aucun compte nécessaire.',
+        'Install the free ntfy app': 'Installez l\'application gratuite ntfy', 'Search for “ntfy” in your phone\'s app store.': 'Cherchez « ntfy » dans la boutique d\'applications de votre téléphone.',
+        'Connect it': 'Connectez-la', 'Open in the ntfy app': 'Ouvrir dans l\'application ntfy', 'Android: scan this with the camera': 'Android : scannez ce code avec l\'appareil photo',
+        'Or add this topic in the app with +': 'Ou ajoutez ce sujet dans l\'application avec +', 'iPhone: tap + in the app and enter this topic': 'iPhone : touchez + dans l\'application et entrez ce sujet',
+        'Use another server, and enter:': 'Choisissez un autre serveur, et entrez :', 'Keep this topic to yourself: anyone who has it can read your messages.': 'Gardez ce sujet pour vous : toute personne qui l\'a peut lire vos messages.',
+        'Try it': 'Essayez', 'Send me a test': 'M\'envoyer un test', 'Sent. It should arrive in a few seconds.': 'Envoyé. Il devrait arriver dans quelques secondes.', 'Tell me about': 'Me prévenir pour',
+        'My requests: approved, turned down, ready to watch': 'Mes demandes : validées, refusées, prêtes à regarder', 'Watchlist titles that come out': 'Les titres de ma liste qui sortent', 'Problems I reported that are fixed': 'Les problèmes que j\'ai signalés et qui sont réglés',
+        'Admin: requests to approve and new problem reports': 'Admin : demandes à valider et nouveaux problèmes signalés',
+        'Make a new topic? The old one stops working, so you connect the app again.': 'Créer un nouveau sujet ? L\'ancien ne marchera plus : il faudra reconnecter l\'application.',
+        'Wait a few seconds before the next test.': 'Attendez quelques secondes avant le prochain test.', 'The ntfy server didn\'t take the message. Try again later.': 'Le serveur ntfy n\'a pas pris le message. Réessayez plus tard.', 'An admin turned this off.': 'Un admin a désactivé ceci.',
         'An admin approves your requests before they download': 'Un admin valide vos demandes avant le téléchargement', 'Problem reports are turned off for your account.': 'Les signalements sont désactivés pour votre compte.',
         'Download season': 'Télécharger la saison', 'Download': 'Télécharger', 'No episodes to download in this season.': 'Aucun épisode à télécharger dans cette saison.',
         'Each episode is saved as its own file. If your browser asks to download several files, choose Allow.': 'Chaque épisode est enregistré dans son propre fichier. Si votre navigateur demande à télécharger plusieurs fichiers, choisissez Autoriser.',
@@ -517,6 +540,7 @@
 
     // Messages with names and numbers in them.
     var FR_RX = [
+        [/^Messages contain the title and pass through (.+)\.$/, 'Les messages contiennent le titre et passent par $1.'],
         [/^(\d+) of (\d+) seasons left this week$/, 'Encore $1 saisons sur $2 cette semaine'],
         [/^That's (\d+) seasons?, and you have (\d+) of (\d+) left this week\.$/, 'Cela fait $1 saisons, et il vous en reste $2 sur $3 cette semaine.'],
         [/^Download (\d+) episodes?(?: \((.+) (GB|MB)\))?$/, function (m, n, s, u) { return 'Télécharger ' + n + (n === '1' ? ' épisode' : ' épisodes') + (s ? ' (' + s.replace('.', ',') + (u === 'GB' ? ' Go' : ' Mo') + ')' : ''); }],
@@ -1447,6 +1471,12 @@
         rf.type = 'button';
         rf.onclick = function () { loadView(view, true); };
         tools.appendChild(rf);
+        if (!dlMode && info && info.personalNotifications) {
+            var nt = el('button', 'har-chip har-nt-open', 'Notifications');
+            nt.type = 'button';
+            nt.onclick = function () { openNotifications(nt); };
+            tools.appendChild(nt);
+        }
         head.appendChild(tools);
         root.appendChild(head);
 
@@ -1798,6 +1828,160 @@
         document.documentElement.style.overflow = 'hidden';
         window.addEventListener('keydown', onKey, true);
         focusEl(kinds.firstChild);
+    }
+
+    /* ---------- My notifications: messages on this person's own phone, through a private ntfy topic ---------- */
+
+    function openNotifications(opener) {
+        closeModal(true);
+        addStyle();
+        modalOpener = opener || document.activeElement;
+        var ov = el('div', 'har-overlay');
+        var m = el('div', 'har-modal har-report har-nt focuscontainer');
+        m.setAttribute('role', 'dialog');
+        m.setAttribute('aria-modal', 'true');
+        m.setAttribute('aria-label', 'Notifications on your phone');
+        ov.appendChild(m);
+        ov.addEventListener('click', function (e) { if (e.target === ov) closeModal(); });
+        var x = closeButton();
+        x.addEventListener('click', function () { closeModal(); });
+        m.appendChild(x);
+        m.appendChild(el('h3', null, 'Notifications on your phone'));
+        var body = el('div');
+        m.appendChild(body);
+        body.appendChild(el('div', 'har-msg', 'Loading…'));
+        document.body.appendChild(ov);
+        modalEl = ov;
+        savedOverflow = document.documentElement.style.overflow;
+        document.documentElement.style.overflow = 'hidden';
+        window.addEventListener('keydown', onKey, true);
+        focusEl(x);
+
+        var now = null;
+        function send(change) {
+            var o = { on: now.on, requests: now.requests, watchlist: now.watchlist, problems: now.problems, admin: now.admin, language: lang(), address: '' };
+            try { o.address = api().serverAddress() || ''; } catch (e) { /* only for the link in messages */ }
+            return request('POST', 'HolyArrsRequests/Notify/Me', merge(o, change));
+        }
+        function button(text, cls, fn) {
+            var b = el('button', 'har-btn ' + (cls || ''), text);
+            b.type = 'button';
+            b.onclick = function () {
+                b.disabled = true;
+                fn().then(function () { b.disabled = false; }, function (e) { b.disabled = false; toast(e.message); });
+            };
+            return b;
+        }
+        function step(n, title) {
+            var s = el('div', 'har-nt-step');
+            s.appendChild(el('span', 'har-nt-n', String(n)));
+            var c = el('div', 'har-nt-c');
+            c.appendChild(el('div', 'har-nt-t', title));
+            s.appendChild(c);
+            body.appendChild(s);
+            return c;
+        }
+        function link(text, href) {
+            var a = el('a', 'har-btn har-lbtn', text);
+            a.href = href;
+            if (/^https/.test(href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+            return a;
+        }
+
+        function draw(d) {
+            if (modalEl !== ov) return;
+            now = d;
+            body.innerHTML = '';
+            var actions = el('div', 'har-actions');
+            if (!d.on) {
+                body.appendChild(el('p', 'har-over', 'Get a message when something you asked for is approved, turned down or ready to watch, even when Jellyfin is closed.'));
+                body.appendChild(el('p', 'har-over', 'It uses ntfy, a free app for Android and iPhone. No account needed.'));
+                body.appendChild(el('p', 'har-note', 'Messages contain the title and pass through ' + d.host + '.'));
+                var on = button('Turn on', 'har-go', function () { return send({ on: true }).then(draw); });
+                actions.appendChild(on);
+                body.appendChild(actions);
+                focusEl(on);
+                return;
+            }
+
+            var ua = navigator.userAgent, android = /Android/i.test(ua) && !isTv(), iphone = /iPhone|iPad|iPod/i.test(ua);
+            var s1 = step(1, 'Install the free ntfy app');
+            if (!isTv()) {
+                var stores = el('div', 'har-links');
+                if (!iphone) stores.appendChild(link('Android ↗', 'https://play.google.com/store/apps/details?id=io.heckel.ntfy'));
+                if (!android) stores.appendChild(link('iPhone ↗', 'https://apps.apple.com/us/app/ntfy/id1625396347'));
+                s1.appendChild(stores);
+            } else s1.appendChild(el('div', 'har-note', 'Search for “ntfy” in your phone\'s app store.'));
+
+            var s2 = step(2, 'Connect it');
+            if (android) {
+                var open = el('div', 'har-links');
+                open.appendChild(link('Open in the ntfy app', d.link));
+                s2.appendChild(open);
+            } else if (!iphone && d.qr) {
+                s2.appendChild(el('div', 'har-nt-l', 'Android: scan this with the camera'));
+                var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.setAttribute('viewBox', '0 0 ' + d.qrSize + ' ' + d.qrSize);
+                svg.setAttribute('class', 'har-nt-qr');
+                svg.setAttribute('role', 'img');
+                svg.setAttribute('aria-label', 'QR code');
+                svg.setAttribute('shape-rendering', 'crispEdges');
+                var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d', d.qr);
+                svg.appendChild(p);
+                s2.appendChild(svg);
+            }
+            s2.appendChild(el('div', 'har-nt-l', android ? 'Or add this topic in the app with +' : 'iPhone: tap + in the app and enter this topic'));
+            var row = el('div', 'har-nt-row');
+            row.appendChild(el('code', 'har-nt-topic', d.topic));
+            if (navigator.clipboard && !isTv()) {
+                row.appendChild(button('Copy', 'har-lbtn', function () { return navigator.clipboard.writeText(d.topic).then(function () { toast('Copied.'); }); }));
+            }
+            s2.appendChild(row);
+            if (d.ownServer) {
+                s2.appendChild(el('div', 'har-nt-l', 'Use another server, and enter:'));
+                s2.appendChild(el('code', 'har-nt-topic', d.server));
+            }
+            s2.appendChild(el('div', 'har-note', 'Keep this topic to yourself: anyone who has it can read your messages.'));
+
+            var s3 = step(3, 'Try it');
+            var t = el('div', 'har-links');
+            t.appendChild(button('Send me a test', 'har-lbtn har-go', function () {
+                return request('POST', 'HolyArrsRequests/Notify/Me/Test').then(function () { toast('Sent. It should arrive in a few seconds.'); });
+            }));
+            s3.appendChild(t);
+
+            body.appendChild(el('div', 'har-flabel', 'Tell me about'));
+            [['requests', 'My requests: approved, turned down, ready to watch'], ['watchlist', 'Watchlist titles that come out'], ['problems', 'Problems I reported that are fixed']]
+                .concat(d.isAdmin ? [['admin', 'Admin: requests to approve and new problem reports']] : []).forEach(function (k) {
+                    var l = el('label', 'har-season');
+                    var cb = el('input');
+                    cb.type = 'checkbox';
+                    cb.checked = !!d[k[0]];
+                    cb.onchange = function () {
+                        var o = {};
+                        o[k[0]] = now[k[0]] = cb.checked;
+                        send(o).catch(function (e) { cb.checked = now[k[0]] = !cb.checked; toast(e.message); });
+                    };
+                    l.appendChild(cb);
+                    l.appendChild(el('span', 'har-sname', k[1]));
+                    body.appendChild(l);
+                });
+
+            actions.appendChild(button('Turn off', '', function () { return send({ on: false }).then(draw); }));
+            actions.appendChild(button('New topic', '', function () {
+                if (!askYesNo('Make a new topic? The old one stops working, so you connect the app again.')) return Promise.resolve();
+                return request('POST', 'HolyArrsRequests/Notify/Me/NewTopic').then(draw);
+            }));
+            body.appendChild(actions);
+            m.scrollTop = 0;
+        }
+
+        request('GET', 'HolyArrsRequests/Notify/Me').then(draw).catch(function (e) {
+            if (modalEl !== ov) return;
+            body.innerHTML = '';
+            body.appendChild(el('div', 'har-msg', 'Could not load: ' + e.message));
+        });
     }
 
     /* ---------- Download season: save a season's episodes to this device ----------

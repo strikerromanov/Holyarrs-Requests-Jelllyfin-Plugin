@@ -30,6 +30,7 @@ public partial class HolyArrsRequestsController
             waitingForAdmin = isAdmin ? await WaitingCount().ConfigureAwait(false) : 0,
             posterProgress = cfg.ShowPosterProgress,
             downloadsTab = cfg.ShowDownloadsTab,
+            personalNotifications = PersonalServer() is not null,
             seasonDownload = MayUseSeasonDownload(CurrentUser()?.Username),
             language = cfg.Language is "en" or "fr" ? cfg.Language : null,
             // Only admins get a link into HolyArrs; members can't sign in there anyway.
