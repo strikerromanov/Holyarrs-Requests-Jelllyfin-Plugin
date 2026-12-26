@@ -114,15 +114,29 @@ public partial class HolyArrsRequestsController
             }
 
             var remotes = targets.Zip(reportsPer).ToDictionary(p => p.First.Key, p => ((p.Second?["reports"] as JsonArray) ?? new JsonArray()).Where(x => Int(x?["id"]) is not null).ToDictionary(x => Int(x!["id"])!.Value), StringComparer.Ordinal);
-            foreach (var rep in localReports.Where(x => x.Id > 0).GroupBy(x => x.Id).Select(g => g.Last()))
+            var seenBefore = System.IO.File.Exists(NotifyStatePath);
+            var seen = await ReadStore<Dictionary<string, string>>(NotifyStatePath).ConfigureAwait(false);
+            foreach (var group in localReports.Where(x => x.Id > 0).GroupBy(x => (Server: ReportServer(x), x.Id)))
             {
-                var repTarget = TargetFor(rep.User);
-                JsonNode? rr = null;
-                remotes.GetValueOrDefault(repTarget.Key)?.TryGetValue(rep.Id, out rr);
+                var repTarget = targets.FirstOrDefault(t => t.Key == group.Key.Server);
+                if (repTarget is null)
+                {
+                    continue;
+                }
+
+                var rep = group.Last();
+                var reportKey = Prefix(repTarget, "report") + rep.Id;
+                if (!remotes[repTarget.Key].TryGetValue(rep.Id, out var rr) && seen.TryGetValue(reportKey, out var previous))
+                {
+                    // A missing report or failed poll should not reopen a fixed report.
+                    now[reportKey] = (previous, _ => null);
+                    continue;
+                }
+
                 var state = Str(rr?["state"]) ?? "open";
                 var name = Str(rr?["title_name"]) ?? rep.Name ?? "a title";
                 var reply = Str(rr?["reply"]);
-                now[Prefix(repTarget, "report") + rep.Id] = (state, before => (state, before) switch
+                now[reportKey] = (state, before => (state, before) switch
                 {
                     (not "fixed", null) => new Notice("problem", "Problem reported: " + name, rep.User + " reported " + (rep.What ?? "a problem") + (string.IsNullOrWhiteSpace(rep.Kind) ? "" : " (" + rep.Kind.Replace('_', ' ') + ")") + ".", null, null, null, null, true),
                     ("fixed", not "fixed" and not null) => new Notice("fixed", "Fixed: " + name, string.IsNullOrWhiteSpace(reply) ? "The problem you reported is fixed." : reply, null, rep.User, null, null),
@@ -141,10 +155,8 @@ public partial class HolyArrsRequestsController
                     : null);
             }
 
-            var seenBefore = System.IO.File.Exists(NotifyStatePath);
-            var seen = await ReadStore<Dictionary<string, string>>(NotifyStatePath).ConfigureAwait(false);
             await AddLeaving(now, seen, targets, askers, Prefix, logger).ConfigureAwait(false);
-            var toSend = new List<Notice>();
+            var toSend = new List<(string Key, Notice Message)>();
             foreach (var (key, v) in now)
             {
                 seen.TryGetValue(key, out var before);
@@ -153,31 +165,47 @@ public partial class HolyArrsRequestsController
                     var n = v.Message(before);
                     if (n is not null)
                     {
-                        toSend.Add(n);
+                        // Keep the previous state for overflow so the next run sees the change.
+                        if (toSend.Count < 25)
+                        {
+                            toSend.Add((key, n));
+                        }
+
+                        continue;
                     }
                 }
+                seen[key] = v.State;
             }
 
-            // Remember the new states (and forget what's gone) before sending, so a failing channel can't repeat messages forever.
-            await UpdateStore<Dictionary<string, string>>(NotifyStatePath, all =>
-            {
-                all.Clear();
-                foreach (var (key, v) in now)
-                {
-                    all[key] = v.State;
-                }
-            }).ConfigureAwait(false);
-
             var people = toSend.Count == 0 ? new List<PersonalNotify>() : await ReadStore<List<PersonalNotify>>(PersonalPath).ConfigureAwait(false);
-            foreach (var n in toSend.Take(25))
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (n.ForAdmins ? cfg.NotifyAdmins : cfg.NotifyMembers)
+                foreach (var (key, n) in toSend)
                 {
-                    await SendNotice(n, logger).ConfigureAwait(false);
-                }
+                    cancellationToken.ThrowIfCancellationRequested();
+                    // Record the attempt even if one of the channels fails.
+                    seen[key] = now[key].State;
+                    if (n.ForAdmins ? cfg.NotifyAdmins : cfg.NotifyMembers)
+                    {
+                        await SendNotice(n, logger).ConfigureAwait(false);
+                    }
 
-                await SendToPeople(n, people, logger).ConfigureAwait(false);
+                    await SendToPeople(n, people, logger).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                await UpdateStore<Dictionary<string, string>>(NotifyStatePath, all =>
+                {
+                    all.Clear();
+                    foreach (var (key, state) in seen)
+                    {
+                        if (now.ContainsKey(key))
+                        {
+                            all[key] = state;
+                        }
+                    }
+                }).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException)

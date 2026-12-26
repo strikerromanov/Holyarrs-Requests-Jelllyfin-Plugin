@@ -160,14 +160,24 @@ public partial class HolyArrsRequestsController
             return Ok(new { items = Array.Empty<object>() });
         }
 
-        lock (Cache.ProgressLock)
+        await Cache.ProgressLock.WaitAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+        try
         {
             if (DateTime.UtcNow - Cache.ProgressAt < TimeSpan.FromSeconds(4))
             {
                 return Ok(new { items = Cache.Progress });
             }
-        }
 
+            return await RefreshProgress().ConfigureAwait(false);
+        }
+        finally
+        {
+            Cache.ProgressLock.Release();
+        }
+    }
+
+    private async Task<ActionResult> RefreshProgress()
+    {
         var view = await GetJson("/api/v1/downloads/view?limit=150").ConfigureAwait(false);
         var rows = new Dictionary<string, ProgressRow>(StringComparer.Ordinal);
         var active = ((view?["downloads"] as JsonArray) ?? new JsonArray())
@@ -220,12 +230,9 @@ public partial class HolyArrsRequestsController
             }
         }
 
-        lock (Cache.ProgressLock)
-        {
-            Cache.Progress = rows.Values.ToList();
-            Cache.ProgressAt = DateTime.UtcNow;
-            return Ok(new { items = Cache.Progress });
-        }
+        Cache.Progress = rows.Values.ToList();
+        Cache.ProgressAt = DateTime.UtcNow;
+        return Ok(new { items = Cache.Progress });
     }
 
     private string? FindEpisode(Guid seriesId, int season, int episode, Jellyfin.Database.Implementations.Entities.User? user)

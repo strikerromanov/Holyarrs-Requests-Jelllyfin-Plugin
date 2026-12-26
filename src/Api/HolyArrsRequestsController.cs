@@ -45,15 +45,26 @@ public partial class HolyArrsRequestsController : ControllerBase
     [Produces("application/javascript")]
     public ActionResult GetClientScript()
     {
-        var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(typeof(Plugin).Namespace + ".Web.holyarrs-requests.js");
-        if (stream is null)
+        Response.Headers["Cache-Control"] = "no-cache";
+        return File(ClientScript.Value, "application/javascript");
+    }
+
+    // One resource per feature, one browser request and one closure, including on TV clients.
+    private static readonly Lazy<byte[]> ClientScript = new(() =>
+    {
+        static string ReadScript(string file)
         {
-            return NotFound();
+            var name = typeof(Plugin).Namespace + ".Web." + file;
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name)
+                ?? throw new InvalidOperationException($"Missing client resource {name}");
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
         }
 
-        Response.Headers["Cache-Control"] = "no-cache";
-        return File(stream, "application/javascript");
-    }
+        var script = Regex.Replace(ReadScript("holyarrs-requests.js"), @"/\* include ([a-z-]+\.js) \*/",
+            match => ReadScript(match.Groups[1].Value));
+        return Encoding.UTF8.GetBytes(script);
+    });
 
     /// <summary>Finds movies and shows in HolyArrs.</summary>
     [HttpGet("Search")]
@@ -381,6 +392,15 @@ public partial class HolyArrsRequestsController : ControllerBase
         }
 
         var rules = RulesFor(user);
+        // Keep quota checks and recording together for this user and kind.
+        using var pending = rules.MovieLimit > 0 && body.Kind == "movie" ||
+            (rules.ShowLimit > 0 || rules.SeasonLimit > 0) && body.Kind == "show"
+            ? PendingAction.Start($"quota:{user.Id}:{body.Kind}") : null;
+        if (pending is { Acquired: false })
+        {
+            return Conflict(new { error = "Another request is being processed. Try again shortly." });
+        }
+
         body.SeasonCount = await CountSeasons(body).ConfigureAwait(false);
         var refused = await CheckRules(rules, user.Username, body).ConfigureAwait(false);
         if (refused is not null)
@@ -513,34 +533,53 @@ public partial class HolyArrsRequestsController : ControllerBase
             return Refused(user.Username, body, what, status, text);
         }
 
+        // A successful add cannot be undone by a failed season update. Never ask the
+        // client to add the same title twice, even if the response lacks a title id.
+        Cache.TitlesAt = DateTime.MinValue;
+        _logger.LogInformation("{User} added {Name} tmdb:{Id} ({What}) to HolyArrs", user.Username, body.Name, body.TmdbId, what);
+        await AppendLog(user.Username, body, what, Target.Key).ConfigureAwait(false);
         if (pickSeasons)
         {
-            var titleId = Int(ParseOrNull(text)?["title"]?["id"]);
-            if (titleId is null)
+            var titleId = Int((ParseOrNull(text) as JsonObject)?["title"] is JsonObject title ? title["id"] : null);
+            var failedSeasons = new List<int>();
+            foreach (var season in seasons)
             {
-                _logger.LogWarning("HolyArrs added {Name} but gave no title id; seasons were not switched on", body.Name);
-                return StatusCode(502, new { error = "Added, but HolyArrs did not say which title, so no season was switched on." });
-            }
-
-            foreach (var s in seasons)
-            {
-                var (ss, st) = await Send(HttpMethod.Put, $"/api/v1/titles/{titleId}/seasons/{s}", new JsonObject { ["keep_up_to_date"] = true }).ConfigureAwait(false);
-                if (ss is < 200 or > 299)
+                if (titleId is not > 0 || !await TryTitleUpdate(HttpMethod.Put, $"/api/v1/titles/{titleId}/seasons/{season}",
+                    new JsonObject { ["keep_up_to_date"] = true }).ConfigureAwait(false))
                 {
-                    _logger.LogWarning("HolyArrs would not keep season {Season} of {Name} up to date: {Status} {Body}", s, body.Name, ss, Truncate(st, 200));
+                    failedSeasons.Add(season);
                 }
             }
 
-            var (sr, stx) = await Send(HttpMethod.Post, $"/api/v1/titles/{titleId}/search", new JsonObject()).ConfigureAwait(false);
-            if (sr is < 200 or > 299)
+            var searchStarted = failedSeasons.Count < seasons.Length &&
+                await TryTitleUpdate(HttpMethod.Post, $"/api/v1/titles/{titleId}/search", new JsonObject()).ConfigureAwait(false);
+            if (failedSeasons.Count > 0 || !searchStarted)
             {
-                _logger.LogWarning("HolyArrs search for {Name} did not start: {Status} {Body}", body.Name, sr, Truncate(stx, 200));
+                return Ok(new { ok = false, state = "Partial", titleId, failedSeasons, searchStarted });
             }
         }
 
-        _logger.LogInformation("{User} added {Name} tmdb:{Id} ({What}) to HolyArrs", user.Username, body.Name, body.TmdbId, what);
-        await AppendLog(user.Username, body, what, Target.Key).ConfigureAwait(false);
         return Ok(new { ok = true, state = "Added" });
+    }
+
+    private async Task<bool> TryTitleUpdate(HttpMethod method, string path, JsonObject payload)
+    {
+        try
+        {
+            var (status, _) = await Send(method, path, payload).ConfigureAwait(false);
+            if (status is >= 200 and <= 299)
+            {
+                return true;
+            }
+
+            _logger.LogWarning("HolyArrs returned {Status} for {Path} after adding a title", status, path);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _logger.LogWarning(ex, "HolyArrs could not confirm {Path} after adding a title", path);
+        }
+
+        return false;
     }
 
     private ObjectResult Refused(string userName, AskBody body, string what, int status, string text)
@@ -838,7 +877,7 @@ public partial class HolyArrsRequestsController : ControllerBase
 
             change(entries);
             Directory.CreateDirectory(Plugin.Instance!.DataFolderPath);
-            await System.IO.File.WriteAllTextAsync(LogPath, JsonSerializer.Serialize(entries)).ConfigureAwait(false);
+            await WriteStore(LogPath, entries).ConfigureAwait(false);
         }
         finally
         {

@@ -193,6 +193,12 @@ public partial class HolyArrsRequestsController
             return StatusCode(403, new { error = "Only Jellyfin admins can approve requests." });
         }
 
+        using var pending = PendingAction.Start("held:" + id);
+        if (!pending.Acquired)
+        {
+            return Conflict(new { error = "This request is already being processed." });
+        }
+
         var by = CurrentUser()?.Username ?? "API key";
         var held = await ReadHeld().ConfigureAwait(false);
         var entry = held.FirstOrDefault(h => h.Id == id && h.State == "waiting");
@@ -258,6 +264,12 @@ public partial class HolyArrsRequestsController
         if (user is null && !isAdmin)
         {
             return Unauthorized();
+        }
+
+        using var pending = PendingAction.Start("held:" + id);
+        if (!pending.Acquired)
+        {
+            return Conflict(new { error = "This request is already being processed." });
         }
 
         var found = false;
@@ -382,7 +394,11 @@ public partial class HolyArrsRequestsController
             e.UserId ??= UserNames.IdOf(e.User);
             e.Server ??= TargetFor(UserNames.NameOf(e.UserId, e.User)).Key;
         })).ConfigureAwait(false);
-        await UpdateStore<List<ReportEntry>>(ReportsPath, list => list.ForEach(r => r.UserId ??= UserNames.IdOf(r.User))).ConfigureAwait(false);
+        await UpdateStore<List<ReportEntry>>(ReportsPath, list => list.ForEach(r =>
+        {
+            r.UserId ??= UserNames.IdOf(r.User);
+            r.Server ??= ReportServer(r);
+        })).ConfigureAwait(false);
     }
 
     /// <summary>How many requests wait in Jellyfin for an admin.</summary>

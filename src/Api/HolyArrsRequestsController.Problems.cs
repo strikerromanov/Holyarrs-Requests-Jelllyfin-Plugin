@@ -16,6 +16,11 @@ public partial class HolyArrsRequestsController
 
     private static string ReportsPath => Path.Combine(Plugin.Instance!.DataFolderPath, "reports.json");
 
+    // Older reports did not record their server. Infer it only for those entries.
+    private static string ReportServer(ReportEntry report) => string.IsNullOrWhiteSpace(report.Server)
+        ? TargetFor(UserNames.NameOf(report.UserId, report.User)).Key
+        : report.Server;
+
     private static string NoticesPath => Path.Combine(Plugin.Instance!.DataFolderPath, "notices.json");
 
     /// <summary>Report a problem with a movie, show, season or episode. It goes to HolyArrs's Problem reports.</summary>
@@ -80,7 +85,7 @@ public partial class HolyArrsRequestsController
         var name = item is Episode ep ? ep.SeriesName : item is Season se ? se.SeriesName : item.Name;
         await UpdateStore<List<ReportEntry>>(ReportsPath, list =>
         {
-            list.Add(new ReportEntry { Id = id ?? 0, User = user.Username, UserId = user.Id.ToString("N"), ItemId = body.ItemId.ToString("N"), Name = name, What = what, Kind = body.Kind, At = DateTime.UtcNow });
+            list.Add(new ReportEntry { Id = id ?? 0, Server = Target.Key, User = user.Username, UserId = user.Id.ToString("N"), ItemId = body.ItemId.ToString("N"), Name = name, What = what, Kind = body.Kind, At = DateTime.UtcNow });
             if (list.Count > 1000)
             {
                 list.RemoveRange(0, list.Count - 1000);
@@ -131,7 +136,7 @@ public partial class HolyArrsRequestsController
         }
 
         var mine = await ReadReports().ConfigureAwait(false);
-        var byId = mine.Where(m => m.Id > 0).GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.Last());
+        var byId = mine.Where(m => m.Id > 0 && ReportServer(m) == Target.Key).GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.Last());
         await TitlesByTmdb().ConfigureAwait(false);
         var list = new List<object>();
         var open = 0;
@@ -241,7 +246,7 @@ public partial class HolyArrsRequestsController
         var reports = await ReadReports().ConfigureAwait(false);
         var myAsks = log.Where(e => string.Equals(LogServer(e), Target.Key, StringComparison.Ordinal) && string.Equals(e.User, user.Username, StringComparison.OrdinalIgnoreCase))
             .Select(e => e.Kind + ":" + e.TmdbId).ToHashSet(StringComparer.Ordinal);
-        var myReports = reports.Where(r => r.Id > 0 && string.Equals(r.User, user.Username, StringComparison.OrdinalIgnoreCase))
+        var myReports = reports.Where(r => r.Id > 0 && ReportServer(r) == Target.Key && string.Equals(r.User, user.Username, StringComparison.OrdinalIgnoreCase))
             .GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.Last());
         var myHeld = await HeldStates(user).ConfigureAwait(false);
         var uid = user.Id.ToString("N");
@@ -284,7 +289,8 @@ public partial class HolyArrsRequestsController
             {
                 if (Int(r?["id"]) is int id && myReports.TryGetValue(id, out var mine))
                 {
-                    now["report:" + id] = (Str(r!["state"]) ?? string.Empty, Str(r["title_name"]) ?? mine.Name, Str(r["reply"]), mine.ItemId);
+                    var reportKey = Target.Key == "main" ? "report:" + id : "report:" + Target.Key + ":" + id;
+                    now[reportKey] = (Str(r!["state"]) ?? string.Empty, Str(r["title_name"]) ?? mine.Name, Str(r["reply"]), mine.ItemId);
                 }
             }
         }
@@ -449,6 +455,21 @@ public partial class HolyArrsRequestsController
         }
     }
 
+    private static async Task WriteStore<T>(string path, T value)
+    {
+        // Stage in the same directory so readers see either complete version.
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await System.IO.File.WriteAllTextAsync(temp, JsonSerializer.Serialize(value)).ConfigureAwait(false);
+            System.IO.File.Move(temp, path, overwrite: true);
+        }
+        finally
+        {
+            System.IO.File.Delete(temp);
+        }
+    }
+
     private static async Task UpdateStore<T>(string path, Action<T> change)
         where T : new()
     {
@@ -458,7 +479,7 @@ public partial class HolyArrsRequestsController
             var value = ReadStoreUnlocked<T>(path);
             change(value);
             Directory.CreateDirectory(Plugin.Instance!.DataFolderPath);
-            await System.IO.File.WriteAllTextAsync(path, JsonSerializer.Serialize(value)).ConfigureAwait(false);
+            await WriteStore(path, value).ConfigureAwait(false);
         }
         finally
         {
@@ -478,6 +499,8 @@ public partial class HolyArrsRequestsController
     public class ReportEntry
     {
         public int Id { get; set; }
+
+        public string? Server { get; set; }
 
         public string? UserId { get; set; }
 

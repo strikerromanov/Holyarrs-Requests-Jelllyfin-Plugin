@@ -79,7 +79,7 @@ public partial class HolyArrsRequestsController
     /// <summary>Things remembered for a short while about one HolyArrs.</summary>
     internal sealed class TargetCache
     {
-        public object ProgressLock { get; } = new();
+        public SemaphoreSlim ProgressLock { get; } = new(1, 1);
 
         public DateTime ProgressAt { get; set; } = DateTime.MinValue;
 
