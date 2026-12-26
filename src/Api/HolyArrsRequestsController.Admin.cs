@@ -148,10 +148,10 @@ public partial class HolyArrsRequestsController
     }
 
     /// <summary>Pause, resume or remove a download; replace removes it and looks for another release. Admins: any. Others: titles they asked for, when the admin allows it.</summary>
-    [HttpPost("Admin/Download/{id:int}/{action}")]
-    public async Task<ActionResult> AdminDownload([FromRoute] int id, [FromRoute] string action)
+    [HttpPost("Admin/Download/{id:int}/{command}")]
+    public async Task<ActionResult> AdminDownload([FromRoute] int id, [FromRoute] string command)
     {
-        if (!DownloadActions.Contains(action))
+        if (!DownloadActions.Contains(command))
         {
             return BadRequest(new { error = "Bad request." });
         }
@@ -163,7 +163,7 @@ public partial class HolyArrsRequestsController
         }
 
         Cache.ProgressAt = DateTime.MinValue;
-        return action switch
+        return command switch
         {
             "pause" => await Relay(HttpMethod.Post, $"/api/v1/downloads/{id}/pause", new JsonObject(), "paused download " + id).ConfigureAwait(false),
             "resume" => await Relay(HttpMethod.Post, $"/api/v1/downloads/{id}/resume", new JsonObject(), "resumed download " + id).ConfigureAwait(false),

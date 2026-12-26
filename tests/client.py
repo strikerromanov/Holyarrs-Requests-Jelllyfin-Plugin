@@ -8,6 +8,9 @@ entry = web / "holyarrs-requests.js"
 source = entry.read_text(encoding="utf-8")
 pattern = r"/\* include ([a-z-]+\.js) \*/"
 assert sorted(re.findall(pattern, source)) == sorted(p.name for p in web.glob("*.js") if p != entry)
+# ASP.NET reserves these names in routes: a parameter called {action} never matches.
+for f in (web.parent / "Api").glob("*.cs"):
+    assert not re.search(r"\[Http\w+\(\"[^\"]*\{(action|controller|area|page)\b", f.read_text(encoding="utf-8")), f.name
 source = re.sub(pattern, lambda m: (web / m[1]).read_text(encoding="utf-8"), source)
 source = source.rstrip().removesuffix("})();") + """
 window.testClient = { openModal, mountView, renderCalendar, adminPanel, cached, cacheSize: () => Object.keys(cache).length };
