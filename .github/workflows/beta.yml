@@ -9,17 +9,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
       - run: dotnet build src/Jellyfin.Plugin.HolyArrsRequests.csproj -c Release
+      - run: dotnet run --project tests/checks -c Release -- src/bin/Release/net10.0/Jellyfin.Plugin.HolyArrsRequests.dll
+      - uses: actions/upload-artifact@v6
+        with:
+          name: HolyArrs-Requests-beta
+          path: src/bin/Release/net10.0/Jellyfin.Plugin.HolyArrsRequests.dll
+          if-no-files-found: error
+          retention-days: 14
   client:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: python -m pip install playwright
