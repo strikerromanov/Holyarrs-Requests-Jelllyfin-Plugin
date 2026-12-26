@@ -9,6 +9,14 @@
     "imageUrl": "",
     "versions": [
       {
+        "version": "1.18.0.0",
+        "changelog": "The Pause, Resume, Find another and Remove buttons on downloads work now; before, they always failed. New setting: people can manage downloads of titles they asked for themselves (off by default, People tab). Download progress updates without flicker. A simpler season picker with a retry for seasons that did not go through, more calendar filters with Hide spoilers, Hide in library in search, and release sorting for admins. Fixes for phones, French, and requests sent at the same time.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/strikerromanov/Holyarrs-Requests-Jelllyfin-Plugin/releases/download/v1.18.0.0/holyarrs-requests_1.18.0.0.zip",
+        "checksum": "2ca95fabb18a0f5a456424f76afc5544",
+        "timestamp": "2026-12-26T11:35:40Z"
+      },
+      {
         "version": "1.17.0.0",
         "changelog": "Leaving soon: if HolyArrs has clean-up rules, people see what is about to be removed, on the home page and on title pages, with the day it leaves and a Keep it button. Whoever asked for it can get a message on their phone. By default everyone may keep a title; admins can limit that to themselves or turn it all off in the Display tab.",
         "targetAbi": "12.0.0.0",
