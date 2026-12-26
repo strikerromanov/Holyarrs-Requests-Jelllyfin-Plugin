@@ -37,6 +37,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Show everyone's requests, and who asked, to all users: Requests tab, title pages and home page. Off: members see only their own.</summary>
     public bool ShowEveryoneRequests { get; set; }
 
+    /// <summary>People may pause, replace or remove downloads of titles they asked for. Admins always may.</summary>
+    public bool OwnDownloadControls { get; set; }
+
     /// <summary>Default rule: may pick a 4K quality.</summary>
     public bool DefaultAllow4K { get; set; } = true;
 

@@ -120,6 +120,7 @@
                 nb.appendChild(s2);
             }
             if (leaving.length) nb.appendChild(leavingRow(r[2]));
+            addStyle();
             if (old) old.replaceWith(nb);
             else h.insertBefore(nb, h.children[1] || null);
             // The rows per person go last, under Jellyfin's own.

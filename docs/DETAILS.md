@@ -40,6 +40,7 @@ Everything the plugin does, how it behaves, and its API. For installing and sett
   - **Problem reports:** admins see every report and can mark it fixed, with an optional reply to the person who reported it, or reopen it. Members see the reports they sent.
   - **Members** see what they requested through Jellyfin and can cancel a request that's still waiting. **Admins** can also see everyone's requests, approve or turn down waiting ones, and remove requests.
 - **Who requested it** (off by default): lets everyone see who asked for what, with names and profile pictures: in the Requests tab (with a filter per person), under the buttons on title pages, and as rows on the home page. Why someone was turned down stays between them and the admins. People on a second HolyArrs only see each other. By [MusicVI](https://github.com/MusicVI).
+- **Own downloads** (off by default): people can pause, resume, remove or replace downloads of titles they asked for themselves. The server checks this on every click; admins can always control every download.
 - **Calendar tab:** a **Calendar** tab next to Requests, with upcoming episodes and movie release dates (in cinemas, digital, on disc) for everything HolyArrs keeps:
   - Grouped by day, for the next 45 days. *Past 2 weeks* shows what aired recently, with *In library* or *Not here yet*.
   - Filter by shows or movies. Episodes with an exact air time show it in your own time zone.
@@ -125,7 +126,7 @@ Every endpoint needs a signed-in Jellyfin user, except `ClientScript`. `Activity
 | `POST /HolyArrsRequests/Admin/Title/{id}/Search` | Admins: search now |
 | `POST /HolyArrsRequests/Admin/Release/{id}/Choose?force=` | Admins: download a found release |
 | `POST /HolyArrsRequests/Admin/Title/{id}/Season/{n}?keep=` | Admins: keep a season up to date or stop |
-| `POST /HolyArrsRequests/Admin/Download/{id}/pause\|resume\|remove\|replace` | Admins: control a download |
+| `POST /HolyArrsRequests/Admin/Download/{id}/pause\|resume\|remove\|replace` | Control a download: admins any, others their own when that setting is on |
 | `GET /HolyArrsRequests/Browse?kind=&genre=\|company=\|network=\|keyword=\|services=&language=&yearFrom=&yearTo=&minScore=&sort=&page=` | Movies or shows from TMDB, filtered |
 | `GET /HolyArrsRequests/BrowseName?type=company\|network\|keyword&id=` | The name and logo of a studio, network or theme |
 | `GET /HolyArrsRequests/Scores?items=movie:438631,show:1399` | Saved (or freshly looked up) scores for up to 60 titles |

@@ -87,7 +87,18 @@
         try { return api().getUrl('Items/' + id + '/Images/Primary', { maxHeight: 360, quality: 90 }); } catch (e) { return null; }
     }
 
-    function downloadCard(d) {
+    // Change only what is different, so nothing flickers and screen readers stay quiet.
+    function setText(e, text) { text = T(text); if (e.textContent !== text) e.textContent = text; }
+
+    function setBar(b, progress) {
+        var p = String(pct(progress));
+        if (b.getAttribute('aria-valuenow') === p) return;
+        b.setAttribute('aria-valuenow', p);
+        b.firstChild.style.width = p + '%';
+    }
+
+    // live: collects a function per card that updates its numbers without redrawing it.
+    function downloadCard(d, live) {
         // Opens the title in Jellyfin when it is there.
         var c = el(d.jellyfinId ? 'button' : 'div', 'har-dl');
         if (d.jellyfinId) {
@@ -101,18 +112,28 @@
         if (d.covers) b.appendChild(el('div', 'har-dl-sub', d.covers));
         var failed = d.phase === 'failed';
         var finished = d.phase === 'done';
-        b.appendChild(bar(finished ? 1 : d.progress, failed ? 'har-bar-bad' : finished ? 'har-bar-ok' : d.phase === 'stalled' || d.phase === 'paused' ? 'har-bar-wait' : ''));
-        var line = [];
-        if (!finished && !failed) {
-            line.push((d.phase === 'downloading' ? pct(d.progress) + '%' : d.label || d.phase));
-            if (d.speed) line.push(fmtSpeed(d.speed));
-            if (d.etaSeconds) line.push(fmtEta(d.etaSeconds));
-            if (d.size) line.push(fmtSize(d.size));
-        } else {
-            line.push(d.label || (failed ? 'Failed' : 'Done'));
-            if (d.finishedAt) line.push(ago(d.finishedAt));
+        var progress = bar(finished ? 1 : d.progress, failed ? 'har-bar-bad' : finished ? 'har-bar-ok' : d.phase === 'stalled' || d.phase === 'paused' ? 'har-bar-wait' : '');
+        b.appendChild(progress);
+        function lineText(x) {
+            var line = [];
+            if (!finished && !failed) {
+                line.push((x.phase === 'downloading' ? pct(x.progress) + '%' : x.label || x.phase));
+                if (x.speed) line.push(fmtSpeed(x.speed));
+                if (x.etaSeconds) line.push(fmtEta(x.etaSeconds));
+                if (x.size) line.push(fmtSize(x.size));
+            } else {
+                line.push(x.label || (failed ? 'Failed' : 'Done'));
+                if (x.finishedAt) line.push(ago(x.finishedAt));
+            }
+            return line.join(' · ');
         }
-        b.appendChild(el('div', 'har-dl-line', line.join(' · ')));
+        var info2 = el('div', 'har-dl-line', lineText(d));
+        b.appendChild(info2);
+        if (live && !finished && !failed) live.push(function (data, i) {
+            var x = data.downloads[i];
+            setBar(progress, x.progress);
+            setText(info2, lineText(x));
+        });
         if (d.text && (failed || d.phase === 'stalled' || d.phase === 'needs_a_decision' || d.phase === 'import_refused')) b.appendChild(el('div', 'har-dl-note', d.text));
         c.appendChild(b);
         return c;
@@ -131,8 +152,17 @@
         else if (r.seasons) meta.push(r.seasons.charAt(0).toUpperCase() + r.seasons.slice(1));
         if (r.quality) meta.push(r.quality);
         b.appendChild(el('div', 'har-rq-meta', meta.join(' · ')));
-        b.appendChild(el('span', 'har-pill ' + st.cls, st.text));
-        if (r.download && r.download.phase === 'downloading') b.appendChild(bar(r.download.progress));
+        var pill = el('span', 'har-pill ' + st.cls, st.text);
+        b.appendChild(pill);
+        if (r.download && r.download.phase === 'downloading') {
+            var rb = bar(r.download.progress);
+            b.appendChild(rb);
+            view.liveRequests.push(function (data) {
+                var x = data.requests[view.data.requests.indexOf(r)] || r;
+                setBar(rb, x.download.progress);
+                setText(pill, requestStatus(x).text);
+            });
+        }
         var people = view.data && view.data.scope === 'all' ? r.askedByPeople || [] : [];
         if (people.length) {
             // Avatar(s), then "Asked 16 h ago by **Sonja**".
@@ -196,6 +226,9 @@
         var root = view.root;
         var d = view.data;
         root.innerHTML = '';
+        view.drawnAt = Date.now();
+        view.liveDownloads = [];
+        view.liveRequests = [];
         var head = el('div', 'har-act-head');
         var dlMode = view.mode === 'downloads';
         // With the Downloads tab on, downloads live there and Requests shows requests only.
@@ -236,9 +269,9 @@
         if (d.downloads.length) {
             var g = el('div', 'har-dl-grid');
             d.downloads.forEach(function (x) {
-                if (!d.isAdmin || !x.id) { g.appendChild(downloadCard(x)); return; }
+                if (!x.canControl || !x.id) { g.appendChild(downloadCard(x, view.liveDownloads)); return; }
                 var box = el('div', 'har-dl-box');
-                box.appendChild(downloadCard(x));
+                box.appendChild(downloadCard(x, view.liveDownloads));
                 box.appendChild(downloadActions(x, view));
                 g.appendChild(box);
             });
@@ -348,6 +381,20 @@
         return sec;
     }
 
+    // Everything a view shows except the numbers that move while something downloads.
+    function viewShape(view, d) {
+        var moving = { progress: 1, speed: 1, etaSeconds: 1, size: 1 };
+        return JSON.stringify([d, view.problems, view.watch, view.scope], function (k, v) { return moving[k] ? undefined : v; });
+    }
+
+    function updateNumbers(view, d) {
+        view.liveDownloads.forEach(function (f, i) { f(d, i); });
+        view.liveRequests.forEach(function (f) { f(d); });
+        // Keep the same row objects: cards and buttons point at them.
+        d.downloads.forEach(function (x, i) { Object.assign(view.data.downloads[i], x); });
+        d.requests.forEach(function (x, i) { Object.assign(view.data.requests[i], x); });
+    }
+
     function loadView(view, now) {
         if (view.loading) return;
         view.loading = true;
@@ -360,9 +407,13 @@
         }).then(function (d) {
             view.loading = false;
             view.error = null;
-            view.data = d;
             view.scope = d.scope;
             if (d.scope === 'mine') view.person = null;
+            // Only numbers moved: update those in place. A full redraw now and then keeps "2 h ago" right.
+            var shape = viewShape(view, d);
+            if (view.shape === shape && Date.now() - view.drawnAt < 300000) { updateNumbers(view, d); return; }
+            view.shape = shape;
+            view.data = d;
             // Keep the remote's place: re-focus the same control after redrawing.
             var a = document.activeElement;
             var hadFocus = a && view.root.contains(a);

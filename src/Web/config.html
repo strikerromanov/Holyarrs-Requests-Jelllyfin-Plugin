@@ -114,6 +114,10 @@
                             <label><input is="emby-checkbox" type="checkbox" id="ShowEveryoneRequests" /><span>Everyone sees who requested what</span></label>
                             <div class="fieldDescription">Names and profile pictures in the Requests tab, on title pages and on the home page. This includes titles in libraries a person can't open. People on the second HolyArrs only see each other.</div>
                         </div>
+                        <div class="checkboxContainer">
+                            <label><input is="emby-checkbox" type="checkbox" id="OwnDownloadControls" /><span>People can manage their own downloads</span></label>
+                            <div class="fieldDescription">Pause, find another or remove, for titles they asked for themselves. Admins can always do this for every download.</div>
+                        </div>
                         <div id="hcUsers"><p class="fieldDescription">Loading people…</p></div>
                     </div>
                 </div>
@@ -359,6 +363,7 @@
                     $('#Language').value = config.Language || 'auto';
                     $('#SeasonDownloadEveryone').checked = config.SeasonDownloadEveryone === true;
                     $('#ShowEveryoneRequests').checked = config.ShowEveryoneRequests === true;
+                    $('#OwnDownloadControls').checked = config.OwnDownloadControls === true;
                     loaded = true;
                     return ApiClient.getUsers().then(function (users) {
                         renderUsers(config, users || []);
@@ -384,6 +389,7 @@
                     config.StreamingRegion = $('#StreamingRegion').value.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
                     config.Language = $('#Language').value;
                     config.ShowEveryoneRequests = $('#ShowEveryoneRequests').checked;
+                    config.OwnDownloadControls = $('#OwnDownloadControls').checked;
                     // Never overwrite people's settings with an empty list when the people didn't load.
                     if (loadedUsers) readPeople(config);
                     return ApiClient.updatePluginConfiguration(pluginId, config);

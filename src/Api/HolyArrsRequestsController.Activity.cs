@@ -38,6 +38,7 @@ public partial class HolyArrsRequestsController
         // Members see everyone's requests (read-only) when the admin turned that on.
         var canSeeEveryone = isAdmin || Plugin.Instance!.Configuration.ShowEveryoneRequests;
         var everyone = canSeeEveryone && scope != "mine";
+        var ownControls = Plugin.Instance!.Configuration.OwnDownloadControls;
 
         var asksTask = GetJson("/api/v1/asks?limit=500");
         var viewTask = GetJson("/api/v1/downloads/view?limit=150");
@@ -69,6 +70,7 @@ public partial class HolyArrsRequestsController
         var requests = new List<object>();
         var posters = new Dictionary<int, string?>();
         var visibleTitles = new HashSet<int>();
+        var myTitles = new HashSet<int>();
         var titleJf = new Dictionary<int, string>();
         foreach (var a in (asksTask.Result["asks"] as JsonArray) ?? new JsonArray())
         {
@@ -86,6 +88,11 @@ public partial class HolyArrsRequestsController
             if (titleId is not null)
             {
                 posters.TryAdd(titleId.Value, poster);
+            }
+
+            if (titleId is not null && mine)
+            {
+                myTitles.Add(titleId.Value);
             }
 
             if (!everyone && !mine)
@@ -240,7 +247,8 @@ public partial class HolyArrsRequestsController
                 startedAt = Str(d["started_at"]),
                 finishedAt = Str(d["finished_at"]),
                 poster = tid is not null && posters.TryGetValue(tid.Value, out var p) ? p : null,
-                jellyfinId = JellyfinFor(tid, Str(d["kind"]))
+                jellyfinId = JellyfinFor(tid, Str(d["kind"])),
+                canControl = isAdmin || (ownControls && tid is not null && myTitles.Contains(tid.Value))
             };
         }
 

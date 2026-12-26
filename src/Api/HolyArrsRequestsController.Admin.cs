@@ -147,19 +147,19 @@ public partial class HolyArrsRequestsController
         return await Relay(HttpMethod.Put, $"/api/v1/titles/{id}/seasons/{number}", new JsonObject { ["keep_up_to_date"] = keep }, (keep ? "kept" : "stopped keeping") + $" season {number} of title {id} up to date").ConfigureAwait(false);
     }
 
-    /// <summary>Admins: pause, resume or remove a download; replace removes it and looks for another release.</summary>
+    /// <summary>Pause, resume or remove a download; replace removes it and looks for another release. Admins: any. Others: titles they asked for, when the admin allows it.</summary>
     [HttpPost("Admin/Download/{id:int}/{action}")]
     public async Task<ActionResult> AdminDownload([FromRoute] int id, [FromRoute] string action)
     {
-        var denied = AdminOnly();
-        if (denied is not null)
-        {
-            return denied;
-        }
-
         if (!DownloadActions.Contains(action))
         {
             return BadRequest(new { error = "Bad request." });
+        }
+
+        var denied = AdminOnly();
+        if (denied is not null && (denied.StatusCode != 403 || !await OwnsDownload(id).ConfigureAwait(false)))
+        {
+            return denied;
         }
 
         Cache.ProgressAt = DateTime.MinValue;
@@ -170,6 +170,32 @@ public partial class HolyArrsRequestsController
             "remove" => await Relay(HttpMethod.Post, $"/api/v1/downloads/{id}/remove", new JsonObject { ["delete_files"] = true, ["turn_down"] = false, ["search_again"] = false }, "removed download " + id).ConfigureAwait(false),
             _ => await Relay(HttpMethod.Post, $"/api/v1/downloads/{id}/remove", new JsonObject { ["delete_files"] = true, ["turn_down"] = true, ["search_again"] = true }, "replaced download " + id).ConfigureAwait(false)
         };
+    }
+
+    // Whether the signed-in user asked for the title this unfinished download belongs to.
+    private async Task<bool> OwnsDownload(int id)
+    {
+        var user = CurrentUser();
+        if (user is null || !Plugin.Instance!.Configuration.OwnDownloadControls)
+        {
+            return false;
+        }
+
+        var viewTask = GetJson("/api/v1/downloads/view?limit=150");
+        var asksTask = GetJson("/api/v1/asks?limit=500");
+        var logTask = ReadLog();
+        await Task.WhenAll(viewTask, asksTask, logTask).ConfigureAwait(false);
+        var download = ((viewTask.Result?["downloads"] as JsonArray) ?? new JsonArray()).FirstOrDefault(d => Int(d?["id"]) == id);
+        var titleId = Int(download?["title_id"]);
+        if (titleId is null || FinishedPhases.Contains(Str(download!["phase"]) ?? string.Empty))
+        {
+            return false;
+        }
+
+        var askers = Askers(logTask.Result, Target.Key);
+        return ((asksTask.Result?["asks"] as JsonArray) ?? new JsonArray())
+            .Where(a => Int(a?["title_id"]) == titleId)
+            .Any(a => askers.TryGetValue(Str(a!["kind"]) + ":" + Str(a["tmdb_id"]), out var who) && who.Contains(user.Username, StringComparer.OrdinalIgnoreCase));
     }
 
     private ObjectResult? AdminOnly(bool needReady = true)

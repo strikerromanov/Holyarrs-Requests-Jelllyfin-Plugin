@@ -8,6 +8,8 @@ The stable catalog still points to the published release. For the beta, use the 
 - On a show, expand the library and requested counts to inspect locked seasons. **Select all missing** leaves specials alone. With a remote, use Enter to toggle a season and Back to return to the opener.
 - On a test server, use an admin folder selection to add a show. If HolyArrs accepts the show but misses a season, **Retry failed seasons** should update only those seasons and start a search. If the title ID is missing, verify the addition in HolyArrs before making another request.
 - In Calendar, select Movies for release types or Shows for premieres. **Past 2 weeks** exposes **Missing only**. **Hide spoilers** hides episode titles and stills on the calendar.
+- In settings, open People and turn on **People can manage their own downloads**. Sign in as a member: only downloads of titles that person asked for get Pause, Find another and Remove. The server refuses the others.
+- Leave Downloads open while something downloads. The numbers move, but the cards should not flicker or lose focus.
 - Under admin tools, filter or sort the loaded releases. Force-download confirmation should still appear for refused releases.
 - With two admin sessions, approve the same held request concurrently. Confirm one send. When two HolyArrs servers share a report number, confirm each server displays its own reporter.
 

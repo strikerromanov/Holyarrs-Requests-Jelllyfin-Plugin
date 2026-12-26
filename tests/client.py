@@ -10,7 +10,7 @@ pattern = r"/\* include ([a-z-]+\.js) \*/"
 assert sorted(re.findall(pattern, source)) == sorted(p.name for p in web.glob("*.js") if p != entry)
 source = re.sub(pattern, lambda m: (web / m[1]).read_text(encoding="utf-8"), source)
 source = source.rstrip().removesuffix("})();") + """
-window.testClient = { openModal, renderCalendar, adminPanel, cached, cacheSize: () => Object.keys(cache).length };
+window.testClient = { openModal, mountView, renderCalendar, adminPanel, cached, cacheSize: () => Object.keys(cache).length };
 })();
 """
 with sync_playwright() as pw:
@@ -84,6 +84,25 @@ with sync_playwright() as pw:
     assert page.locator(".har-cal").count() == 1
     assert "Secret" not in page.locator(".har-cal").inner_html()
     assert "Secret" not in page.locator(".har-cal").get_attribute("aria-label")
+    # Downloads: only own ones get buttons, and moving numbers never redraw the cards.
+    page.evaluate("""() => {
+        const row = (id, canControl) => ({id, canControl, title:'Film ' + id, phase:'downloading', progress:.1, speed:2097152, size:1e9, etaSeconds:600});
+        window.activity = {isAdmin:false, scope:'mine', recent:[], requests:[], downloads:[row(1, true), row(2, false)]};
+        const before = window.fetch;
+        window.fetch = async (url, opts) => url.includes('/Activity') ? {ok:true, json:async () => JSON.parse(JSON.stringify(activity))} : before(url, opts);
+        panel.innerHTML = '';
+        testClient.mountView(panel, 'downloads');
+    }""")
+    page.wait_for_selector(".har-dl")
+    assert page.locator(".har-dl-acts").count() == 1
+    page.evaluate("window.firstCard = document.querySelector('.har-dl'); activity.downloads[0].progress = .42")
+    page.get_by_role("button", name="Refresh").click()
+    page.wait_for_function("document.querySelector('.har-dl-line').textContent.startsWith('42%')")
+    assert page.evaluate("firstCard.isConnected && firstCard.querySelector('.har-bar-fill').style.width === '42%'")
+    page.evaluate("activity.downloads[0].phase = 'paused'")
+    page.get_by_role("button", name="Refresh").click()
+    page.get_by_role("button", name="Resume").wait_for()
+    assert not page.evaluate("firstCard.isConnected")
     page.evaluate("() => {for(let n=0;n<150;n++) testClient.cached('q:'+n,10000,async()=>n)}")
     assert page.evaluate("testClient.cacheSize()") == 128
     assert not errors, errors
